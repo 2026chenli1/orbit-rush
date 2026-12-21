@@ -1,0 +1,15 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const SRC=path.join(ROOT,'src');
+const files=fs.readdirSync(SRC).filter(f=>f.endsWith('.js')).sort();
+const js=files.map(f=>fs.readFileSync(path.join(SRC,f),'utf8')).join('\n\n');
+const tpl=fs.readFileSync(path.join(SRC,'index.template.html'),'utf8');
+if(!tpl.includes('/*__JS__*/')) throw new Error('template missing placeholder');
+const html=tpl.replace('/*__JS__*/',()=>js);
+const out=path.join(ROOT,'dist','index.html');
+fs.mkdirSync(path.dirname(out),{recursive:true});
+fs.writeFileSync(out,html,'utf8');
+console.log(`built ${out} (${files.length} modules, ${(html.length/1024).toFixed(1)} KB)`);
+console.log('modules:',files.join(', '));

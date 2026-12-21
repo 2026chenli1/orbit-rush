@@ -1,0 +1,5 @@
+[0m[1m[31merror[0m: Uncaught (in promise) NotCapable: Requires env access to "PORT", run again with the --allow-env flag
+Deno.serve({ port: Number(Deno.env.get("PORT") || 8000) }, (req) => {
+[0m[31m                                   ^[0m
+    [0m[2m[38;5;245mat [0m[0m[2m[38;5;245mObject.getEnv [as get][0m[0m[2m[38;5;245m ([0m[0m[2m[38;5;245mext:deno_os/30_os.js[0m[0m[2m[38;5;245m:[0m[0m[2m[38;5;245m1[0m[0m[2m[38;5;245m:[0m[0m[2m[38;5;245m1291[0m[0m[2m[38;5;245m)[0m
+    at [0m[2m[38;5;245mfile:///C:/Users/wx/WorkBuddy/2026-12-20-16-40-18/orbit-rush/[0m[0m[36mdeploy.ts[0m:[0m[33m42[0m:[0m[33m36[0m
