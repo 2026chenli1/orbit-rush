@@ -1,93 +1,106 @@
-// ===== 游戏状态机 =====
-// 马里奥经典角色配色：红/蓝/黄/绿/紫/橙
-const AI_COLORS=[hex(0xff3b4e),hex(0x2f7bff),hex(0xffd23f),hex(0x3ec46d),hex(0xa855f7),hex(0xff8c3b)];
-const AI_NAMES=['MARIO','LUIGI','PEACH','BOWSER','YOSHI','DAISY'];
-const PLAYER_COLOR=hex(0xff3b4e);
-function newSession(mode,seed){
-  const rng=makeRNG(seed||1);
-  return {
-    mode:mode||'solo', rng, state:'countdown', countdown:3.6, raceTime:0,
-    cars:[], localId:null, events:[], flash:0, boxes:[], tr:null,
-    net:null, room:null, finished:false, results:[], onPickup:null, onUseSkill:null, dt:0
+// ===== 游戏状态机（预分配对象池 + 单人/联机）=====
+const SCORE_LIMIT=15, TIME_LIMIT=180;
+const MAX_BOLTS=100, MAX_PARTS=180;
+
+function newSession(mode,opts){
+  opts=opts||{};
+  const g={
+    mode,state:'countdown',countdown:3.0,raceTime:0,
+    localId:null,actors:[],bolts:[],parts:[],pickups:[],
+    scoreLimit:SCORE_LIMIT,timeLimit:TIME_LIMIT,
+    myColor:ACTOR_COLORS[0],myName:'YOU'
   };
+  // 预分配对象池：运行期零 new
+  for(let i=0;i<MAX_BOLTS;i++) g.bolts.push({active:false,x:0,y:0,z:0,dx:0,dy:0,dz:0,speed:0,life:0,dmg:0,owner:null,big:false});
+  for(let i=0;i<MAX_PARTS;i++) g.parts.push({active:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,max:0,color:hex(0xffffff)});
+  for(let i=0;i<PICKUP_SPOTS.length;i++) g.pickups.push({x:PICKUP_SPOTS[i][0],z:PICKUP_SPOTS[i][1],cd:i*0.9});
+  return g;
 }
-function setupSolo(s,tr,aiCount){
-  s.tr=tr; s.boxes=buildItemBoxes(tr,16);
-  const cars=[];
-  cars.push(newCar(0,'YOU',PLAYER_COLOR,{u:0,lateral:0}));
-  for(let i=0;i<aiCount;i++){
-    cars.push(newCar(i+1,AI_NAMES[i%AI_NAMES.length],AI_COLORS[(i+1)%AI_COLORS.length],
-      {isAI:true,skill:[0.85,0.92,1.0][i%3],u:0,lateral:((i%2)?1:-1)*tr.width*0.35,aiLine:((i%3)-1)*0.5}));
-  }
-  s.cars=cars; s.localId=0;
-  // 起跑排位：错开 u
-  cars.forEach((c,i)=>{ placeCar(c,tr,0.995-(i*0.004),c.lateral); });
+function spawnYaw(sp){ return Math.atan2(sp[0],sp[1]); } // 面向场地中心 (0,0)
+function addLocal(g,id,name,color){
+  g.localId=id; g.myName=name; g.myColor=color;
+  const sp=SPAWNS[0];
+  const a=newActor(id,name,color,sp,{yaw:spawnYaw(sp)});
+  g.actors.push(a); return a;
 }
-function setupNet(s,tr,peers,myId,mySlot){
-  s.tr=tr; s.boxes=buildItemBoxes(tr,16);
-  s.localId=myId;
-  const cars=[];
-  // 本地车
-  cars.push(newCar(myId,'YOU',PLAYER_COLOR,{u:0.995-mySlot*0.004,lateral:0}));
-  // 远端车
-  let idx=1;
-  for(const [pid,p] of peers){
-    cars.push(newCar(pid,p.name||('P'+idx),p.color||AI_COLORS[idx%AI_COLORS.length],
-      {u:0.995-((mySlot+idx)*0.004),lateral:((idx%2)?1:-1)*tr.width*0.3}));
-    idx++;
-  }
-  s.cars=cars;
-  cars.forEach(c=>placeCar(c,tr,c.u,c.lateral));
+function addBot(g,idx){
+  const sp=SPAWNS[(idx+1)%SPAWNS.length];
+  const a=newActor('bot'+idx,ACTOR_NAMES[(idx+1)%ACTOR_NAMES.length],
+    ACTOR_COLORS[(idx+1)%ACTOR_COLORS.length],sp,{bot:true,yaw:spawnYaw(sp)});
+  g.actors.push(a); return a;
 }
-function updateSession(s,dt,input){
-  s.dt=dt;
-  if(s.state==='countdown'){
-    s.countdown-=dt; s.flash=Math.max(0,s.flash-dt*3);
-    if(s.countdown<=0){ s.state='race'; s.countdown=0; }
+function addRemote(g,peer){
+  const idx=Math.max(1,(peer.slot||1)%ACTOR_COLORS.length);
+  const sp=SPAWNS[idx%SPAWNS.length];
+  const a=newActor(peer.id,peer.name||('P'+idx),peer.color||ACTOR_COLORS[idx],sp,{remote:true,yaw:spawnYaw(sp)});
+  a.tyaw=a.yaw;
+  g.actors.push(a); return a;
+}
+function findActor(g,id){ return g.actors.find(a=>a.id===id); }
+function localActor(g){ return findActor(g,g.localId); }
+
+function updateSession(g,dt,localInput,onEvent){
+  if(g.state==='countdown'){
+    g.countdown-=dt;
+    if(g.countdown<=0){ g.countdown=0; g.state='play'; onEvent&&onEvent({t:'go'}); }
     return;
   }
-  if(s.state!=='race') return;
-  if(s.finished) return; // 本地玩家冲线后冻结计时与物理，避免结束屏背后继续跑
-  s.raceTime+=dt; s.flash=Math.max(0,s.flash-dt*3);
-  const tr=s.tr;
-  for(const car of s.cars){
-    if(car.isAI){
-      const ai=aiInput(car,tr,s,dt);
-      stepCar(car,tr,dt,ai);
-    } else if(car.id===s.localId){
-      stepCar(car,tr,dt,input);
-    } else {
-      // 远端车：由网络状态驱动（在 applyNetState 里设置），这里只同步世界坐标
-      syncCarWorld(car,tr);
+  if(g.state!=='play') return;
+  g.raceTime+=dt;
+  for(const a of g.actors){
+    if(a.remote) continue;
+    if(!a.alive){
+      a.respawnT-=dt;
+      if(a.respawnT<=0) respawnActor(g,a);
+      continue;
+    }
+    if(a.bot){
+      const inp=botThink(g,a,dt,onEvent);
+      moveActor(a,inp,dt,()=>fireBolt(g,a,false));
+    } else if(a.id===g.localId){
+      moveActor(a,localInput||{},dt,()=>{
+        fireBolt(g,a,false);
+        onEvent&&onEvent({t:'shot',id:a.id});
+      });
     }
   }
-  pickupItems(s,tr);
-  // 计算排名
-  const ranked=s.cars.slice().sort((a,b)=> (b.finished?1000+b.prog:b.prog)-(a.finished?1000+a.prog:a.prog));
-  ranked.forEach((c,i)=>c.rank=i+1);
-  // 完赛判定
-  for(const c of s.cars){
-    if(!c.finished && c.lap>=CAR_CFG.lapCount){
-      c.finished=true; c.finishTime=s.raceTime;
-      if(c.id===s.localId){ s.finished=true; s.results=ranked.slice(); }
-    }
+  // 远端插值（平滑网络同步，避免瞬移）
+  for(const a of g.actors){
+    if(!a.remote) continue;
+    const k=Math.min(1,dt*14);
+    a.x+=(a.tx-a.x)*k; a.y+=(a.ty-a.y)*k; a.z+=(a.tz-a.z)*k;
+    a.yaw+=angNorm(a.tyaw-a.yaw)*k; a.pitch+=(a.tpitch-a.pitch)*k;
   }
-  // 处理技能事件队列（本地已应用，这里广播/同步）
-  s.events.length=0;
+  stepBolts(g,dt,onEvent);
+  stepPickups(g,dt,onEvent);
+  const me=localActor(g);
+  if(me && (me.kills>=g.scoreLimit || g.raceTime>=g.timeLimit)){
+    g.state='over'; onEvent&&onEvent({t:'over'});
+  }
 }
-function applyNetState(s,carsData,startAt){
-  // 用服务端广播的状态更新远端车
-  for(const d of carsData){
-    if(!d || d.id===undefined) continue;
-    let car=s.cars.find(c=>c.id===d.id);
-    if(!car){
-      car=newCar(d.id,d.name||'RIVAL',d.color||AI_COLORS[s.cars.length%AI_COLORS.length],{});
-      s.cars.push(car);
-    }
-    if(car.id===s.localId) continue; // 本地车用自己物理
-    car.u=d.u; car.lateral=d.lateral; car.speed=d.speed; car.heading=d.heading;
-    car.lap=d.lap; car.prog=d.prog; car.rank=d.rank;
-    car.item=d.item; car.boost=d.boost; car.shield=d.shield; car.slow=d.slow; car.spin=d.spin;
-    syncCarWorld(car,s.tr);
+// 网络状态写入远端 actor
+function applyNetState(g,states,myId){
+  for(const s of states){
+    if(s.id===myId || !s.id) continue;
+    let a=findActor(g,s.id);
+    if(!a) a=addRemote(g,{id:s.id,name:s.name,color:s.color,slot:g.actors.length});
+    if(typeof s.x==='number') a.tx=s.x;
+    if(typeof s.y==='number') a.ty=s.y;
+    if(typeof s.z==='number') a.tz=s.z;
+    if(typeof s.yaw==='number') a.tyaw=s.yaw;
+    if(typeof s.pitch==='number') a.tpitch=s.pitch;
+    if(typeof s.hp==='number') a.hp=s.hp;
+    if(typeof s.alive==='boolean') a.alive=s.alive;
+    if(typeof s.kills==='number') a.kills=s.kills;
+    if(typeof s.deaths==='number') a.deaths=s.deaths;
+    if(typeof s.shieldT==='number') a.shieldT=s.shieldT;
+    if(typeof s.dashT==='number') a.dashT=s.dashT;
+    if(s.color) a.color=s.color;
+    if(s.name) a.name=s.name;
+    if(a.alive===false && a.respawnT<=0) a.respawnT=1;
   }
+}
+// 排行榜（按击杀降序，死亡升序）
+function rankList(g){
+  return g.actors.slice().sort((a,b)=>b.kills-a.kills || a.deaths-b.deaths);
 }

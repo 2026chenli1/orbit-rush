@@ -1,162 +1,140 @@
-// ===== WebGL 初始化 + 着色器 + 几何体 =====
-const VS_LIT=`
-attribute vec3 aPos; attribute vec3 aNormal; attribute vec4 aColor;
-uniform mat4 uProj,uView,uModel;
-varying vec4 vColor; varying vec3 vNormal; varying vec3 vWorld;
-void main(){ vec4 wp=uModel*vec4(aPos,1.0); vWorld=wp.xyz;
-  vNormal=mat3(uModel)*aNormal; vColor=aColor; gl_Position=uProj*uView*wp; }`;
-const FS_LIT=`
-precision mediump float;
-varying vec4 vColor; varying vec3 vNormal; varying vec3 vWorld;
-uniform vec3 uLight,uCam,uSky; uniform float uFog;
+// ===== WebGL 内核：着色器 + 一次性上传的网格缓存（零每帧分配）=====
+const VS = `
+attribute vec3 aPos,aNor,aCol;
+uniform mat4 uVP,uModel;
+varying vec3 vCol,vNor,vWorld;
 void main(){
-  vec3 n=normalize(vNormal);
-  float diff=max(dot(n,normalize(uLight)),0.0);
-  // 卡通分级光照：明亮、清爽
-  float toon=diff>0.5?1.0:(diff>0.18?0.82:0.62);
-  vec3 col=vColor.rgb*(0.62+toon*0.5);
-  vec3 v=normalize(uCam-vWorld);
-  float rim=pow(1.0-max(dot(n,v),0.0),3.0);
-  col+=vColor.rgb*rim*0.18;
-  float d=length(uCam-vWorld);
-  float fog=clamp((d-uFog)/110.0,0.0,0.78);
-  col=mix(col,uSky,fog);
-  gl_FragColor=vec4(col,vColor.a);
+  vec4 w=uModel*vec4(aPos,1.0);
+  vWorld=w.xyz;
+  vNor=mat3(uModel)*aNor;
+  vCol=aCol;
+  gl_Position=uVP*w;
 }`;
-const VS_PT=`
-attribute vec3 aPos; attribute vec4 aColor; attribute float aSize;
-uniform mat4 uProj,uView; varying vec4 vColor;
-void main(){ vColor=aColor; gl_Position=uProj*uView*vec4(aPos,1.0); gl_PointSize=aSize; }`;
-const FS_PT=`
-precision mediump float; varying vec4 vColor;
-void main(){ vec2 d=gl_PointCoord-vec2(0.5); float r=length(d);
-  if(r>0.5) discard; gl_FragColor=vec4(vColor.rgb,vColor.a*smoothstep(0.5,0.0,r)); }`;
+const FS = `
+precision mediump float;
+varying vec3 vCol,vNor,vWorld;
+uniform vec3 uLight,uCam,uFogCol,uTint;
+uniform float uFogNear,uFogFar,uAlpha;
+void main(){
+  vec3 n=normalize(vNor);
+  float diff=max(dot(n,normalize(uLight)),0.0);
+  vec3 col=vCol*uTint*(0.52+diff*0.62);
+  vec3 v=normalize(uCam-vWorld);
+  float rim=pow(1.0-max(dot(n,v),0.0),2.5);
+  col+=vCol*uTint*rim*0.35;
+  float d=length(uCam-vWorld);
+  float fog=clamp((d-uFogNear)/(uFogFar-uFogNear),0.0,0.85);
+  col=mix(col,uFogCol,fog);
+  gl_FragColor=vec4(col,uAlpha);
+}`;
 
-function compile(gl,type,src){ const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error('shader: '+gl.getShaderInfoLog(s)); return s; }
-function program(gl,vs,fs){ const p=gl.createProgram();
-  gl.attachShader(p,compile(gl,gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl,gl.FRAGMENT_SHADER,fs));
-  gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error('link: '+gl.getProgramInfoLog(p)); return p; }
-function initGL(canvas){
-  const gl=canvas.getContext('webgl',{antialias:true,alpha:false})||canvas.getContext('experimental-webgl');
-  if(!gl) throw new Error('WebGL unavailable');
-  const lit=program(gl,VS_LIT,FS_LIT), pt=program(gl,VS_PT,FS_PT);
-  const L={aPos:gl.getAttribLocation(lit,'aPos'),aNormal:gl.getAttribLocation(lit,'aNormal'),aColor:gl.getAttribLocation(lit,'aColor'),
-    uProj:gl.getUniformLocation(lit,'uProj'),uView:gl.getUniformLocation(lit,'uView'),uModel:gl.getUniformLocation(lit,'uModel'),
-    uLight:gl.getUniformLocation(lit,'uLight'),uCam:gl.getUniformLocation(lit,'uCam'),
-    uFog:gl.getUniformLocation(lit,'uFog'),uSky:gl.getUniformLocation(lit,'uSky')};
-  const P={aPos:gl.getAttribLocation(pt,'aPos'),aColor:gl.getAttribLocation(pt,'aColor'),aSize:gl.getAttribLocation(pt,'aSize'),
-    uProj:gl.getUniformLocation(pt,'uProj'),uView:gl.getUniformLocation(pt,'uView')};
-  gl.enable(gl.DEPTH_TEST); return {gl,lit,pt,L,P};
-}
-function hex(h,a){ a=(a===undefined?1:a); return [((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255,a]; }
-function tint(c,f){ return [c[0]*f,c[1]*f,c[2]*f,c[3]]; }
+function hex(h){ return [((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255]; }
+function tint(c,f){ return [c[0]*f,c[1]*f,c[2]*f]; }
 
-// poly: faces 为顶点索引数组，自动面法线
-function poly(verts,faces,colors){
-  const pos=[],normal=[],col=[],idx=[];
-  faces.forEach((f,fi)=>{
-    const a=verts[f[0]],b=verts[f[1]],c=verts[f[2]];
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l;ny/=l;nz/=l;
-    const base=pos.length/3, cc=(colors&&colors[fi])||[1,1,1,1];
-    f.forEach(vi=>{ pos.push(verts[vi][0],verts[vi][1],verts[vi][2]); normal.push(nx,ny,nz); col.push(cc[0],cc[1],cc[2],cc[3]); });
-    for(let k=1;k<f.length-1;k++) idx.push(base,base+k,base+k+1);
-  });
-  return {pos,normal,color:col,idx};
+function GLInit(canvas){
+  const gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'high-performance',desynchronized:true})
+          ||canvas.getContext('experimental-webgl');
+  if(!gl) throw new Error('WebGL 不可用');
+  const sh=(type,src)=>{ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const loc={
+    aPos:gl.getAttribLocation(prog,'aPos'),aNor:gl.getAttribLocation(prog,'aNor'),aCol:gl.getAttribLocation(prog,'aCol'),
+    uVP:gl.getUniformLocation(prog,'uVP'),uModel:gl.getUniformLocation(prog,'uModel'),
+    uLight:gl.getUniformLocation(prog,'uLight'),uCam:gl.getUniformLocation(prog,'uCam'),
+    uFogCol:gl.getUniformLocation(prog,'uFogCol'),uTint:gl.getUniformLocation(prog,'uTint'),
+    uFogNear:gl.getUniformLocation(prog,'uFogNear'),uFogFar:gl.getUniformLocation(prog,'uFogFar'),
+    uAlpha:gl.getUniformLocation(prog,'uAlpha')
+  };
+  gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aNor); gl.enableVertexAttribArray(loc.aCol);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  gl.uniform3f(loc.uLight,0.45,0.85,0.3);
+  return {
+    gl,prog,loc,
+    // 网格只上传一次，之后只换 uniform 和绑定
+    upload(data){
+      const mk=(arr,target)=>{ const b=gl.createBuffer(); gl.bindBuffer(target,b); gl.bufferData(target,arr,gl.STATIC_DRAW); return b; };
+      return {
+        pos:mk(data.pos,gl.ARRAY_BUFFER),
+        nor:mk(data.normal,gl.ARRAY_BUFFER),
+        col:mk(data.color,gl.ARRAY_BUFFER),
+        idx:mk(data.idx,gl.ELEMENT_ARRAY_BUFFER),
+        count:data.idx.length
+      };
+    },
+    draw(mesh,model,tintCol,alpha){
+      const g=gl;
+      g.bindBuffer(g.ARRAY_BUFFER,mesh.pos); g.vertexAttribPointer(loc.aPos,3,g.FLOAT,false,0,0);
+      g.bindBuffer(g.ARRAY_BUFFER,mesh.nor); g.vertexAttribPointer(loc.aNor,3,g.FLOAT,false,0,0);
+      g.bindBuffer(g.ARRAY_BUFFER,mesh.col); g.vertexAttribPointer(loc.aCol,3,g.FLOAT,false,0,0);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,mesh.idx);
+      g.uniformMatrix4fv(loc.uModel,false,model);
+      g.uniform3f(loc.uTint,tintCol?tintCol[0]:1,tintCol?tintCol[1]:1,tintCol?tintCol[2]:1);
+      g.uniform1f(loc.uAlpha,alpha===undefined?1:alpha);
+      g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0);
+    }
+  };
 }
-function geomCube(col){
-  const v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
-  const f=[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7],[0,1,5,4]];
-  return poly(v,f,f.map(()=>col));
+
+// 几何构造器：收集三角面，输出 TypedArray
+function poly(){
+  const pos=[],nor=[],col=[],idx=[];
+  return {
+    quad(a,b,c,d,n,color){
+      const base=pos.length/3;
+      for(const v of [a,b,c,d]){ pos.push(v[0],v[1],v[2]); nor.push(n[0],n[1],n[2]); col.push(color[0],color[1],color[2]); }
+      idx.push(base,base+1,base+2, base,base+2,base+3);
+    },
+    box(cx,cy,cz,w,h,d,color){
+      const x=cx-w/2,y=cy-h/2,z=cz-d/2, X=cx+w/2,Y=cy+h/2,Z=cz+d/2;
+      const C=Array.isArray(color)?color:hex(color);
+      this.quad([x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z],[0,0,1],C);
+      this.quad([X,y,z],[x,y,z],[x,Y,z],[X,Y,z],[0,0,-1],tint(C,0.82));
+      this.quad([X,y,Z],[X,y,z],[X,Y,z],[X,Y,Z],[1,0,0],tint(C,0.9));
+      this.quad([x,y,z],[x,y,Z],[x,Y,Z],[x,Y,z],[-1,0,0],tint(C,0.9));
+      this.quad([x,Y,Z],[X,Y,Z],[X,Y,z],[x,Y,z],[0,1,0],tint(C,1.08));
+      this.quad([x,y,z],[X,y,z],[X,y,Z],[x,y,Z],[0,-1,0],tint(C,0.65));
+    },
+    build(){ return {pos:new Float32Array(pos),normal:new Float32Array(nor),
+      color:new Float32Array(col),idx:new Uint16Array(idx)}; }
+  };
 }
-function geomOcta(c1,c2){
-  const v=[[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
-  const f=[[0,4,2],[0,2,5],[0,5,3],[0,3,4],[1,2,4],[1,5,2],[1,3,5],[1,4,3]];
-  return poly(v,f,f.map((_,i)=>i%2?c2:c1));
+
+// 机器人/玩家机甲模型（人形轮廓：头/躯干/肩/腿，顶点色浅灰，靠 uTint 染队色）
+function geomBot(){
+  const p=poly();
+  p.box(0,0.55,0, 0.62,0.68,0.36, 0xdde6f5);      // 躯干
+  p.box(0,1.12,0, 0.34,0.34,0.34, 0xffffff);      // 头
+  p.box(0,1.12,0.18, 0.22,0.10,0.04, 0x22e6ff);   // 面罩
+  p.box(-0.48,0.72,0, 0.26,0.26,0.3, 0xb9c7dc);   // 左肩
+  p.box( 0.48,0.72,0, 0.26,0.26,0.3, 0xb9c7dc);   // 右肩
+  p.box(-0.48,0.35,0.16, 0.16,0.16,0.52, 0xa9b8d0); // 左臂
+  p.box( 0.48,0.35,0.16, 0.16,0.16,0.52, 0xa9b8d0); // 右臂
+  p.box(-0.18,0.08,0, 0.22,0.22,0.26, 0x8fa0bb);  // 左腿
+  p.box( 0.18,0.08,0, 0.22,0.22,0.26, 0x8fa0bb);  // 右腿
+  return p.build();
 }
-// 卡丁车：车身 + 座舱 + 尾翼（朝 +Z 为车头）
-function geomKart(body,accent,glow){
-  const v=[
-    [-0.9,-0.2,-1.4],[0.9,-0.2,-1.4],[0.9,-0.2,1.4],[-0.9,-0.2,1.4], //0-3 底盘
-    [-0.72,0.35,-0.9],[0.72,0.35,-0.9],[0.72,0.35,0.5],[-0.72,0.35,0.5], //4-7 车身
-    [-0.5,0.85,-0.2],[0.5,0.85,-0.2],[0.5,0.85,0.3],[-0.5,0.85,0.3], //8-11 座舱
-    [-1.0,0.9,-1.3],[1.0,0.9,-1.3],[1.0,0.9,-1.0],[-1.0,0.9,-1.0]   //12-15 尾翼
-  ];
-  const f=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],
-    [0,4,7,3],[1,2,6,5],[3,7,11,8],[2,5,9,10],[4,5,9,8],[7,6,10,11],
-    [0,1,5,4],[3,2,6,7],[12,15,14,13]];
-  const c=f.map((_,i)=> i<4?body : (i<8?accent : (i<12?tint(body,0.75):glow)));
-  // 把 4 个车轮直接合并进同一网格，避免每车 4 次额外 draw call
-  const wheel=hex(0x2b2f3a), hub=hex(0xf2f2f2);
-  const wheels=[[-0.95,1.0],[0.95,1.0],[-0.95,-1.0],[0.95,-1.0]];
-  for(const [wx,wz] of wheels){
-    const base=v.length;
-    const s=0.34;
-    v.push([wx-s,-0.42,wz-s],[wx+s,-0.42,wz-s],[wx+s,0.02,wz-s],[wx-s,0.02,wz-s],
-           [wx-s,-0.42,wz+s],[wx+s,-0.42,wz+s],[wx+s,0.02,wz+s],[wx-s,0.02,wz+s]);
-    f.push([base,base+1,base+2,base+3],[base+4,base+5,base+6,base+7],
-           [base,base+4,base+7,base+3],[base+1,base+5,base+6,base+2],
-           [base+3,base+2,base+6,base+7],[base,base+1,base+5,base+4]);
-    for(let k=0;k<6;k++) c.push(k<2?wheel:(k<4?wheel:hub));
-  }
-  return poly(v,f,c);
+// 子弹（细长发光体）
+function geomBolt(){ const p=poly(); p.box(0,0,0, 0.12,0.12,0.5, 0xffffff); return p.build(); }
+// 爆炸粒子（小立方体）
+function geomCubeSmall(){ const p=poly(); p.box(0,0,0, 0.24,0.24,0.24, 0xffffff); return p.build(); }
+// 掩体柱（带条纹感：主体 + 顶帽）
+function geomPillar(){ const p=poly();
+  p.box(0,1.5,0, 2,3,2, 0x3a4a72);
+  p.box(0,3.08,0, 2.2,0.22,2.2, 0x22e6ff);
+  p.box(0,0.1,0, 2.2,0.2,2.2, 0x6a4cff);
+  return p.build();
 }
-// 问号砖块（金色立方体，马里奥风道具箱）
-function geomQuestion(){
-  const gold=hex(0xffc93c),dark=hex(0xe89a1e);
-  return poly(
-    [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
-    [[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7],[0,1,5,4]],
-    [gold,dark,gold,gold,dark,gold]);
+// 道具箱（旋转八面体近似：两个错开的方盒）
+function geomPickup(){ const p=poly();
+  p.box(0,0.35,0, 0.55,0.55,0.55, 0xffd23f);
+  p.box(0,0.35,0, 0.72,0.14,0.14, 0xfff3b0);
+  p.box(0,0.35,0, 0.14,0.72,0.14, 0xfff3b0);
+  return p.build();
 }
-// 云朵（多个立方体团簇）
-function geomCloud(){
-  const w=hex(0xffffff),sh=hex(0xdfe9ff);
-  const v=[],f=[],c=[];
-  const blobs=[[-1.6,0,0,1.2],[0,0.4,0,1.7],[1.5,0,0,1.1],[0.4,-0.1,0.6,1.0]];
-  for(const [bx,by,bz,r] of blobs){
-    const base=v.length;
-    v.push([bx-r,by-r,bz-r],[bx+r,by-r,bz-r],[bx+r,by+r,bz-r],[bx-r,by+r,bz-r],
-           [bx-r,by-r,bz+r],[bx+r,by-r,bz+r],[bx+r,by+r,bz+r],[bx-r,by+r,bz+r]);
-    f.push([base,base+1,base+2,base+3],[base+4,base+5,base+6,base+7],
-           [base,base+4,base+7,base+3],[base+1,base+5,base+6,base+2],
-           [base+3,base+2,base+6,base+7],[base,base+1,base+5,base+4]);
-    for(let k=0;k<6;k++) c.push(k===3?sh:w);
-  }
-  return poly(v,f,c);
-}
-// 草地平面（大块绿色，带棋盘深浅）
-function geomGround(size,step){
-  const pos=[],normal=[],col=[],idx=[];
-  const g1=hex(0x74c96a),g2=hex(0x66bd5e);
-  let n=0;
-  for(let x=-size;x<size;x+=step) for(let z=-size;z<size;z+=step){
-    const base=pos.length/3;
-    pos.push(x,-0.35,z, x+step,-0.35,z, x+step,-0.35,z+step, x,-0.35,z+step);
-    for(let k=0;k<4;k++) normal.push(0,1,0);
-    const cc=((x/step+z/step)&1)?g1:g2;
-    for(let k=0;k<4;k++) col.push(cc[0],cc[1],cc[2],1);
-    idx.push(base,base+1,base+2, base,base+2,base+3); n++;
-  }
-  return {pos,normal,color:col,idx};
-}
-// 赛道分段网格：由赛道采样点构建（在 20_track 里生成数据）
-function meshFromData(m){ return m; }
-function makeMesh(gl,m){
-  const b={};
-  b.pos=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.pos);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.pos),gl.STATIC_DRAW);
-  b.normal=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.normal);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.normal),gl.STATIC_DRAW);
-  b.color=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.color);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.color),gl.STATIC_DRAW);
-  b.idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.idx),gl.STATIC_DRAW);
-  b.count=m.idx.length; return b;
-}
-function drawMesh(R,mesh,model){
-  const {gl,L}=R;
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pos);gl.enableVertexAttribArray(L.aPos);gl.vertexAttribPointer(L.aPos,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.normal);gl.enableVertexAttribArray(L.aNormal);gl.vertexAttribPointer(L.aNormal,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.color);gl.enableVertexAttribArray(L.aColor);gl.vertexAttribPointer(L.aColor,4,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.idx);
-  gl.uniformMatrix4fv(L.uModel,false,model);
-  gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
-}
+// 护盾球（低面数立方体，半透明）
+function geomShield(){ const p=poly(); p.box(0,0.7,0, 1.5,1.8,1.5, 0x66e0ff); return p.build(); }

@@ -3,93 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ORBIT RUSH · 卡丁车大奖赛</title>
+<title>ASTRO ARENA · 3D 联机太空射击</title>
 <style>
-  :root{--pink:#ff3b4e;--mint:#3ec46d;--lemon:#ffd23f;--lilac:#a855f7;--sky:#2f7bff;--ink:#8fd0f5;--panel:rgba(255,255,255,.94);--line:rgba(0,0,0,.12)}
+  :root{--cyan:#22e6ff;--pink:#ff3bd4;--lemon:#ffd23f;--green:#3ec46d;--red:#ff3b6b;--ink:#0a1024;--panel:rgba(14,22,46,.86)}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#1a2a3a;
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#eaf3ff;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
   #game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
-    background:radial-gradient(130% 120% at 50% 25%,rgba(255,255,255,.12),rgba(20,70,130,.32));transition:opacity .35s}
+    background:radial-gradient(120% 110% at 50% 20%,rgba(34,230,255,.08),rgba(6,10,26,.82));transition:opacity .3s}
   .screen.hide{opacity:0;pointer-events:none}
-  .card{width:min(520px,94vw);background:var(--panel);border:3px solid #fff;border-radius:26px;
-    padding:clamp(22px,5vw,38px);text-align:center;backdrop-filter:blur(16px);box-shadow:0 16px 0 rgba(28,64,120,.25),0 24px 80px rgba(0,0,0,.25)}
-  .logo{font-size:clamp(38px,11vw,66px);font-weight:900;letter-spacing:.05em;line-height:1;
-    background:linear-gradient(100deg,#ff3b4e,#ff8c3b,#ffd23f);
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{margin-top:8px;font-size:12px;letter-spacing:.3em;color:#7a8899;text-transform:uppercase}
-  .desc{margin:20px auto 24px;max-width:400px;font-size:13px;line-height:1.85;color:#4a5b6e}
+  .card{width:min(520px,94vw);background:var(--panel);border:1px solid rgba(34,230,255,.28);border-radius:18px;
+    padding:clamp(22px,5vw,38px);text-align:center;backdrop-filter:blur(16px);box-shadow:0 0 60px rgba(34,230,255,.12),0 24px 80px rgba(0,0,0,.6)}
+  .logo{font-size:clamp(36px,10vw,62px);font-weight:900;letter-spacing:.06em;line-height:1;
+    background:linear-gradient(100deg,var(--cyan),#a99cff,var(--pink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(34,230,255,.35))}
+  .sub{margin-top:8px;font-size:12px;letter-spacing:.3em;color:#8fb4d8;text-transform:uppercase}
+  .desc{margin:20px auto 24px;max-width:400px;font-size:13px;line-height:1.85;color:#b9cde6}
   .btn{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
-    width:100%;border:2px solid rgba(0,0,0,.08);border-radius:14px;padding:14px 20px;margin-top:10px;
-    font-size:15px;font-weight:800;letter-spacing:.04em;color:#fff;
-    background:linear-gradient(100deg,#3ec46d,#2f9e57);transition:transform .14s,box-shadow .14s;
-    box-shadow:0 4px 0 rgba(0,0,0,.15)}
-  .btn.alt{background:linear-gradient(100deg,#ff8c3b,#ff3b4e);color:#fff}
-  .btn.ghost{background:rgba(0,0,0,.05);color:#33445a;border:2px solid rgba(0,0,0,.1)}
-  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.2)}
-  .btn:active{transform:translateY(0)}
+    width:100%;border:1px solid rgba(34,230,255,.4);border-radius:12px;padding:13px 20px;margin-top:10px;
+    font-size:15px;font-weight:800;letter-spacing:.04em;color:#061424;
+    background:linear-gradient(100deg,var(--cyan),#7ef0ff);transition:transform .14s,box-shadow .14s;
+    box-shadow:0 0 22px rgba(34,230,255,.25)}
+  .btn.alt{background:linear-gradient(100deg,var(--pink),#ff7ae6);color:#1a0620;border-color:rgba(255,59,212,.5);box-shadow:0 0 22px rgba(255,59,212,.25)}
+  .btn.ghost{background:rgba(255,255,255,.05);color:#cfe2f7;border:1px solid rgba(255,255,255,.14);box-shadow:none}
+  .btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(0)}
   .row{display:flex;gap:10px;margin-top:10px}
-  .input{width:100%;border:2px solid rgba(0,0,0,.12);border-radius:12px;padding:12px 14px;margin-top:10px;
-    background:#fff;color:#1a2a3a;font-size:16px;text-align:center;letter-spacing:.28em;
+  .input{width:100%;border:1px solid rgba(34,230,255,.3);border-radius:10px;padding:12px 14px;margin-top:10px;
+    background:rgba(0,0,0,.35);color:#eaf3ff;font-size:16px;text-align:center;letter-spacing:.28em;
     text-transform:uppercase;font-weight:700;outline:none}
-  .input:focus{border-color:var(--sky)}
-  .label{font-size:11px;letter-spacing:.16em;color:#7a8899;text-transform:uppercase;margin-top:18px}
-  .keys{margin-top:22px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:11px;color:#6a7a8c}
-  .keys b{color:#2a3a4c;font-weight:800}
+  .input:focus{border-color:var(--cyan)}
+  .label{font-size:11px;letter-spacing:.16em;color:#8fb4d8;text-transform:uppercase;margin-top:18px}
+  .keys{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:#8fb4d8}
+  .keys b{color:var(--cyan);font-weight:800}
+  .roomtag{display:inline-block;margin-top:10px;font-size:26px;letter-spacing:.3em;color:var(--lemon);font-weight:900;text-shadow:0 0 20px rgba(255,210,63,.5)}
   .hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
   .hud.on{opacity:1}
-  .hud .tl{position:absolute;left:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);display:flex;gap:8px}
-  .hud .tr{position:absolute;right:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);text-align:right}
-  .pill{background:rgba(255,255,255,.92);border:2px solid #fff;border-radius:12px;padding:7px 12px;backdrop-filter:blur(8px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
-  .pill .k{font-size:9px;letter-spacing:.16em;color:#7a8899;text-transform:uppercase}
+  .crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+  .crosshair:before,.crosshair:after{content:"";position:absolute;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .crosshair:before{left:50%;top:0;width:2px;height:22px;transform:translateX(-50%)}
+  .crosshair:after{top:50%;left:0;height:2px;width:22px;transform:translateY(-50%)}
+  .crosshair i{position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);
+    border-radius:50%;background:#fff;box-shadow:0 0 8px var(--cyan)}
+  .pill{background:var(--panel);border:1px solid rgba(34,230,255,.25);border-radius:10px;padding:7px 12px;backdrop-filter:blur(8px)}
+  .pill .k{font-size:9px;letter-spacing:.16em;color:#8fb4d8;text-transform:uppercase}
   .pill .v{font-size:clamp(18px,5vw,26px);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
-  .v.pink{color:var(--pink)}.v.mint{color:var(--mint)}.v.lemon{color:#e8a800}.v.sky{color:var(--sky)}
-  .center-top{position:absolute;left:50%;top:14%;transform:translateX(-50%);text-align:center}
-  .count{font-size:clamp(60px,18vw,120px);font-weight:900;color:#fff;text-shadow:0 4px 0 #ff3b4e,0 0 40px rgba(255,59,78,.6)}
-  .item-slot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:76px;height:76px;
-    border:3px solid #fff;border-radius:16px;background:rgba(255,255,255,.94);display:flex;align-items:center;
-    justify-content:center;font-size:34px;font-weight:900;backdrop-filter:blur(8px);transition:transform .15s;box-shadow:0 4px 0 rgba(0,0,0,.15)}
-  .item-slot.ready{border-color:#ffd23f;box-shadow:0 0 28px rgba(255,210,63,.7);animation:pulse 1.2s infinite}
-  .item-slot .hint{position:absolute;bottom:-22px;font-size:10px;letter-spacing:.14em;color:#eaf2ff;text-shadow:0 1px 3px rgba(0,0,0,.5);white-space:nowrap;font-weight:700}
-  @keyframes pulse{50%{transform:scale(1.06)}}
-  .toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:18px;font-weight:800;
-    color:#fff;text-shadow:0 2px 0 #ff3b4e,0 0 20px rgba(255,59,78,.6);opacity:0;transition:opacity .25s;white-space:nowrap}
+  .v.cyan{color:var(--cyan)}.v.pink{color:var(--pink)}.v.lemon{color:var(--lemon)}.v.green{color:var(--green)}
+  .hud .tl{position:absolute;left:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);display:flex;flex-direction:column;gap:8px}
+  .hpwrap{width:188px}
+  .hpbar{height:8px;border-radius:5px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}
+  .hpfill{height:100%;width:100%;background:linear-gradient(90deg,var(--green),#7ef58f);transition:width .12s}
+  .hpbar.low .hpfill{background:linear-gradient(90deg,var(--red),#ff7a9c)}
+  .hud .tr{position:absolute;right:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);display:flex;gap:8px}
+  .center-top{position:absolute;left:50%;top:13%;transform:translateX(-50%);text-align:center}
+  .count{font-size:clamp(60px,18vw,120px);font-weight:900;color:var(--cyan);text-shadow:0 0 40px rgba(34,230,255,.6)}
+  .toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:17px;font-weight:800;
+    color:var(--lemon);text-shadow:0 0 20px rgba(255,210,63,.6);opacity:0;transition:opacity .25s;white-space:nowrap}
   .toast.on{opacity:1}
   .board{position:absolute;left:clamp(10px,2.4vw,22px);bottom:clamp(10px,2.4vw,22px);
-    background:rgba(255,255,255,.92);border:2px solid #fff;border-radius:12px;padding:10px 12px;backdrop-filter:blur(8px);font-size:12px;line-height:1.7;min-width:108px;color:#1a2a3a;box-shadow:0 3px 0 rgba(0,0,0,.12)}
-  .board .me{color:var(--pink);font-weight:800}
-  .final .big{font-size:clamp(30px,9vw,52px);font-weight:900;margin:8px 0;color:#e8a800}
+    background:var(--panel);border:1px solid rgba(34,230,255,.25);border-radius:10px;padding:10px 12px;
+    backdrop-filter:blur(8px);font-size:12px;line-height:1.7;min-width:132px}
+  .board .me{color:var(--cyan);font-weight:800}
+  .board .brow{display:flex;justify-content:space-between;gap:12px}
+  .skill-slot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);min-width:170px;
+    border:1px solid rgba(34,230,255,.3);border-radius:12px;background:var(--panel);padding:8px 16px;
+    text-align:center;backdrop-filter:blur(8px)}
+  .skill-slot.ready{border-color:var(--lemon);box-shadow:0 0 26px rgba(255,210,63,.5);animation:pulse 1.2s infinite}
+  .skill-slot .sname{font-size:15px;font-weight:800;color:var(--lemon)}
+  .skill-slot .shint{font-size:10px;letter-spacing:.14em;color:#8fb4d8;margin-top:2px}
+  @keyframes pulse{50%{transform:translateX(-50%) scale(1.05)}}
+  .locktip{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:10px 18px;
+    background:var(--panel);border:1px solid rgba(34,230,255,.3);border-radius:10px;font-size:13px;
+    color:var(--cyan);opacity:0;transition:opacity .2s;white-space:nowrap}
+  .locktip.on{opacity:1}
+  .vignette{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(255,59,107,0);transition:box-shadow .18s}
+  .vignette.hit{box-shadow:inset 0 0 120px rgba(255,59,107,.65)}
+  .final .big{font-size:clamp(30px,9vw,52px);font-weight:900;margin:8px 0;color:var(--lemon)}
   .final .stat{display:flex;justify-content:center;gap:24px;margin:18px 0 24px}
   .final .stat div{min-width:80px}
-  .final .stat .k{font-size:10px;letter-spacing:.14em;color:#7a8899}
-  .final .stat .v{font-size:24px;font-weight:800;margin-top:3px;color:#1a2a3a}
+  .final .stat .k{font-size:10px;letter-spacing:.14em;color:#8fb4d8}
+  .final .stat .v{font-size:24px;font-weight:800;margin-top:3px;color:var(--cyan)}
   .err{position:fixed;left:8px;bottom:8px;max-width:70vw;background:#3a0d1a;color:#ffd0dc;border:1px solid #7a2440;
     border-radius:8px;padding:8px 10px;font:12px/1.5 monospace;white-space:pre-wrap;display:none;z-index:99;pointer-events:none}
-  .roomtag{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.2em;color:var(--mint)}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div class="vignette" id="vignette"></div>
 
 <!-- 主菜单 -->
 <div class="screen" id="menu">
   <div class="card">
-    <div class="logo">ORBIT RUSH</div>
-    <div class="sub">卡丁车大奖赛 · 3D 竞速</div>
-    <p class="desc">和马力欧一起冲上彩虹赛道！撞问号砖块拿蘑菇、星星、龟壳、闪电，漂移过弯，抢先跑完 3 圈。</p>
+    <div class="logo">ASTRO ARENA</div>
+    <div class="sub">3D 联机太空射击 · 第一人称竞技场</div>
+    <p class="desc">在霓虹太空竞技场里疾走、跳跃、开火。拾取道具释放冲刺/护盾/火箭/电磁脉冲，先拿到 15 次击杀获胜。</p>
     <button class="btn" id="btnSolo">单人 · 对战 AI</button>
     <button class="btn alt" id="btnCreate">创建联机房间</button>
     <div class="row"><input class="input" id="roomInput" placeholder="输入房间码" maxlength="6">
       <button class="btn ghost" id="btnJoin" style="width:auto;margin-top:10px">加入</button></div>
-    <div class="keys"><span><b>W/↑</b> 油门</span><span><b>S/↓</b> 刹车</span><span><b>A D</b> 转向</span><span><b>空格</b> 漂移</span><span><b>Shift/E</b> 技能</span><span><b>鼠标</b> 环视</span></div>
+    <div class="keys"><span><b>WASD</b> 移动</span><span><b>鼠标</b> 瞄准(隐藏)</span><span><b>左键</b> 开火</span><span><b>空格</b> 跳跃</span><span><b>Shift</b> 冲刺</span><span><b>E</b> 技能</span><span><b>Esc</b> 解锁鼠标</span></div>
   </div>
 </div>
 
 <!-- 房间等待 -->
 <div class="screen hide" id="roomScreen">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vw,48px)">房间</div>
+    <div class="logo" style="font-size:clamp(28px,8vw,48px)">联机房间</div>
     <div class="roomtag" id="roomCode">----</div>
     <p class="desc" id="roomInfo">分享房间码给好友，或等待加入…</p>
     <button class="btn" id="btnStartNet">开始比赛</button>
@@ -99,23 +118,32 @@
 
 <!-- HUD -->
 <div class="hud" id="hud">
-  <div class="tl"><div class="pill"><div class="k">圈数</div><div class="v pink" id="hLap">1/3</div></div>
-    <div class="pill"><div class="k">名次</div><div class="v mint" id="hRank">1st</div></div>
-    <div class="pill"><div class="k">时间</div><div class="v lemon" id="hTime">0:00</div></div></div>
-  <div class="tr"><div class="pill"><div class="k">速度</div><div class="v sky" id="hSpeed">0</div></div></div>
+  <div class="crosshair"><i></i></div>
+  <div class="tl">
+    <div class="pill hpwrap"><div class="k">生命值 <span id="hShield"></span></div>
+      <div class="v green" id="hHp">100</div>
+      <div class="hpbar" id="hpbar"><div class="hpfill" id="hpfill"></div></div></div>
+  </div>
+  <div class="tr">
+    <div class="pill"><div class="k">击杀</div><div class="v cyan" id="hKills">0</div></div>
+    <div class="pill"><div class="k">阵亡</div><div class="v pink" id="hDeaths">0</div></div>
+    <div class="pill"><div class="k">时间</div><div class="v lemon" id="hTime">0:00</div></div>
+  </div>
   <div class="center-top"><div class="count" id="count"></div></div>
   <div class="toast" id="toast"></div>
-  <div class="item-slot" id="itemSlot"><span id="itemIcon">·</span><div class="hint" id="itemHint">拾取道具</div></div>
   <div class="board" id="board"></div>
+  <div class="skill-slot" id="skillSlot"><div class="sname" id="skillName">无道具</div><div class="shint">拾取金色道具箱 · E 释放</div></div>
+  <div class="locktip" id="locktip">点击画面锁定鼠标开始战斗 · Esc 解锁</div>
 </div>
 
 <!-- 结束 -->
 <div class="screen hide" id="over">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vw,48px)">冲线！</div>
+    <div class="logo" style="font-size:clamp(28px,8vw,48px)">比赛结束</div>
     <div class="final"><div class="big" id="fRank">第 1 名</div>
-      <div class="stat"><div><div class="k">用时</div><div class="v mint" id="fTime">0:00</div></div>
-        <div><div class="k">最高速</div><div class="v sky" id="fSpeed">0</div></div></div></div>
+      <div class="stat"><div><div class="k">击杀</div><div class="v" id="fKills">0</div></div>
+        <div><div class="k">阵亡</div><div class="v" id="fDeaths">0</div></div>
+        <div><div class="k">用时</div><div class="v" id="fTime">0:00</div></div></div></div>
     <button class="btn" id="btnAgain">再来一局</button>
     <button class="btn ghost" id="btnMenu">返回菜单</button>
   </div>

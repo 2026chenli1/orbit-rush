@@ -1,118 +1,89 @@
-// ===== 渲染（马里奥卡通风 + 性能优化）=====
+// ===== 渲染层：第一人称相机 + 全缓存网格（渲染循环零分配）=====
+const M={proj:mat4(),view:mat4(),vp:mat4(),model:mat4(),eye:[0,0,0],center:[0,0,0]};
+const FOG_COL=hex(0x0a1024);
 function buildMeshes(R){
-  const {gl}=R;
-  // 预生成各角色配色的卡丁车网格： Lakes: 红/蓝/黄/绿/紫/橙
-  const kartColors=[
-    [hex(0xff3b4e),hex(0xffd23f),hex(0xffffff)], // 红
-    [hex(0x2f7bff),hex(0x8fd0ff),hex(0xffffff)], // 蓝
-    [hex(0xffd23f),hex(0xff9ec4),hex(0xffffff)], // 黄
-    [hex(0x3ec46d),hex(0xbfe9a0),hex(0xffffff)], // 绿
-    [hex(0xa855f7),hex(0xe0c4ff),hex(0xffffff)], // 紫
-    [hex(0xff8c3b),hex(0xffd0a0),hex(0xffffff)]  // 橙
-  ];
   return {
-    karts:kartColors.map(([b,a,g])=>makeMesh(gl,geomKart(b,a,g))),
-    box:makeMesh(gl,geomQuestion()),
-    cloud:makeMesh(gl,geomCloud()),
-    sun:makeMesh(gl,geomOcta(hex(0xffe066),hex(0xffb020))),
-    ground:makeMesh(gl,geomGround(180,12))
+    arena:R.upload(buildArenaMesh()),
+    bot:R.upload(geomBot()),
+    bolt:R.upload(geomBolt()),
+    part:R.upload(geomCubeSmall()),
+    pickup:R.upload(geomPickup()),
+    shield:R.upload(geomShield()),
+    gun:R.upload((()=>{const p=poly();p.box(0,0,0,0.1,0.1,0.48,0x8fa3c8);p.box(0,0.05,-0.22,0.07,0.07,0.14,0x22e6ff);p.box(0,-0.06,0.1,0.08,0.12,0.12,0x3a4a72);return p.build();})())
   };
 }
-// 按车色选网格：颜色数组索引
-const KART_ORDER=[hex(0xff3b4e),hex(0x2f7bff),hex(0xffd23f),hex(0x3ec46d),hex(0xa855f7),hex(0xff8c3b)];
-function kartMeshFor(car,MESH){
-  let best=0,bd=1e9;
-  KART_ORDER.forEach((c,i)=>{ const d=Math.abs(c[0]-car.color[0])+Math.abs(c[1]-car.color[1])+Math.abs(c[2]-car.color[2]);
-    if(d<bd){bd=d;best=i;} });
-  return MESH.karts[best];
-}
-const MV={proj:mat4(),view:mat4(),model:mat4(),vp:mat4()};
-// 静态 GPU buffer 缓存：只创建一次，之后 bufferData 复用（修复每帧 createBuffer 泄漏）
-const CACHE={sky:null,clouds:null,starPos:null,starCol:null,starSize:null,cloudData:null};
-function resize(canvas,R){
-  const dpr=Math.min(window.devicePixelRatio||1,1.5); // 降低像素比上限，减少片元开销
-  const w=Math.floor(canvas.clientWidth*dpr),h=Math.floor(canvas.clientHeight*dpr);
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  R.gl.viewport(0,0,canvas.width,canvas.height); return canvas.width/canvas.height;
-}
-function makeStars(rng,n){
-  const stars=[];
-  for(let i=0;i<n;i++) stars.push({x:(rng()*2-1)*200,y:12+rng()*60,z:(rng()*2-1)*200,
-    s:1+rng()*2,c:hex([0xffffff,0xfff4c0,0xffffff,0xdfeaff][(rng()*4)|0])});
-  return stars;
-}
-function makeClouds(rng,n){
-  const cs=[];
-  for(let i=0;i<n;i++) cs.push({x:(rng()*2-1)*150,y:34+rng()*26,z:(rng()*2-1)*150,s:1+rng()*1.6});
-  return cs;
-}
-function uploadStars(gl,stars){
-  const sp=[],sc=[],ss=[];
-  for(const st of stars){ sp.push(st.x,st.y,st.z); sc.push(st.c[0],st.c[1],st.c[2],0.9); ss.push(st.s); }
-  if(!CACHE.starPos){ CACHE.starPos=gl.createBuffer(); CACHE.starCol=gl.createBuffer(); CACHE.starSize=gl.createBuffer(); }
-  gl.bindBuffer(gl.ARRAY_BUFFER,CACHE.starPos); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sp),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER,CACHE.starCol); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sc),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER,CACHE.starSize); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(ss),gl.STATIC_DRAW);
-}
-function render(R,s,MESH,canvas,clouds,camAngle){
-  const {gl,lit,pt,L,P}=R;
-  const aspect=resize(canvas,R);
-  const SKY=[0.36,0.68,0.95]; // 明亮天空蓝
-  gl.clearColor(SKY[0],SKY[1],SKY[2],1);
+function render(R,g,MESH,canvas){
+  const gl=R.gl;
+  const dpr=Math.min(window.devicePixelRatio||1,1.5);
+  const w=Math.max(1,Math.floor(canvas.clientWidth*dpr)), h=Math.max(1,Math.floor(canvas.clientHeight*dpr));
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+  gl.viewport(0,0,w,h);
+  gl.clearColor(FOG_COL[0],FOG_COL[1],FOG_COL[2],1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const local=s.cars.find(c=>c.id===s.localId)||s.cars[0];
-  const fx=Math.sin(local.heading),fz=Math.cos(local.heading);
-  const yaw=local.heading+camAngle, bx=Math.sin(yaw),bz=Math.cos(yaw);
-  const dist=9.5,height=4.2;
-  const camX=local.x-bx*dist, camZ=local.z-bz*dist, camY=local.y+height;
-  m4perspective(0.98,aspect,0.1,400,MV.proj);
-  m4lookAt([camX,camY,camZ],[local.x+fx*3,local.y+1,local.z+fz*3],[0,1,0],MV.view);
-  m4mul(MV.proj,MV.view,MV.vp);
+  gl.uniform3f(R.loc.uCam,M.eye[0],M.eye[1],M.eye[2]);
+  gl.uniform3f(R.loc.uFogCol,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
+  gl.uniform1f(R.loc.uFogNear,20); gl.uniform1f(R.loc.uFogFar,74);
+  m4perspective(1.18,w/h,0.08,120,M.proj);
+  const me=localActor(g)||g.actors[0];
+  const yaw=me?me.yaw:0, pitch=me?me.pitch:0;
+  const px=me?me.x:0, py=me?me.y:0, pz=me?me.z:0;
+  M.eye[0]=px; M.eye[1]=py+EYE; M.eye[2]=pz;
+  const d=lookDir(yaw,pitch);
+  M.center[0]=M.eye[0]+d[0]; M.center[1]=M.eye[1]+d[1]; M.center[2]=M.eye[2]+d[2];
+  m4lookAt(M.eye,M.center,[0,1,0],M.view);
+  m4mul(M.proj,M.view,M.vp);
+  gl.uniformMatrix4fv(R.loc.uVP,false,M.vp);
 
-  // 云 + 太阳（用 lit 程序，网格绘制）
-  gl.useProgram(lit);
-  gl.uniformMatrix4fv(L.uProj,false,MV.proj); gl.uniformMatrix4fv(L.uView,false,MV.view);
-  gl.uniform3f(L.uLight,0.4,0.9,0.3); gl.uniform3f(L.uCam,camX,camY,camZ);
-  gl.uniform3f(L.uSky,SKY[0],SKY[1],SKY[2]); gl.uniform1f(L.uFog,90);
-  // 太阳（挂在远处天上）
-  m4full(camX+40,52,camZ-120,0,0,0,9,MV.model); drawMesh(R,MESH.sun,MV.model);
-  // 云朵
-  for(const c of clouds){
-    m4full(c.x,c.y,c.z,0,0,0,c.s,MV.model); drawMesh(R,MESH.cloud,MV.model);
+  // 静态场地（一次绘制）
+  m4identity(M.model);
+  R.draw(MESH.arena,M.model,null,1);
+
+  // 道具箱
+  for(const pk of g.pickups){
+    if(pk.cd>0) continue;
+    m4pose(pk.x,0.25+Math.sin(g.raceTime*3+pk.x)*0.12,pk.z,g.raceTime*1.6,1,1,1,M.model);
+    R.draw(MESH.pickup,M.model,null,1);
   }
 
-  // 草地
-  m4identity(MV.model); drawMesh(R,MESH.ground,MV.model);
-  // 赛道 + 起跑线
-  drawMesh(R,s.trackMesh,MV.model);
-  if(s.startMesh) drawMesh(R,s.startMesh,MV.model);
+  // 其他玩家 / Bot（第一人称不画自己）
+  for(const a of g.actors){
+    if(a.id===g.localId || !a.alive) continue;
+    m4pose(a.x,a.y,a.z,a.yaw+Math.PI,1,1,1,M.model);
+    const c=a.hitFlash>0?hex(0xffffff):a.color;
+    R.draw(MESH.bot,M.model,c,1);
+    if(a.shieldT>0){
+      m4identity(M.model);
+      M.model[12]=a.x; M.model[13]=a.y; M.model[14]=a.z;
+      R.draw(MESH.shield,M.model,hex(0x55d8ff),0.28);
+    }
+  }
 
-  // 道具箱（问号砖块，旋转跳动）
-  for(const b of s.boxes){
+  // 弹丸
+  for(const b of g.bolts){
     if(!b.active) continue;
-    m4full(b.x,b.y+1.3+Math.sin(b.spin)*0.18,b.z,0,b.spin,0,0.8,MV.model); drawMesh(R,MESH.box,MV.model);
+    const by=Math.atan2(-b.dx,-b.dz), bp=Math.asin(clamp(b.dy,-1,1));
+    m4full(b.x,b.y,b.z,bp,by,0,b.big?2.0:1,M.model);
+    const col=b.big?hex(0xff8c3b):hex(0x35f0ff);
+    R.draw(MESH.bolt,M.model,col,1);
   }
 
-  // 车辆：每车 1 次 draw call（车轮已合并进车身）
-  for(const car of s.cars){
-    const spin=car.spin>0?Math.sin(car.spin*22)*0.5:0;
-    const bob=Math.sin(s.raceTime*6+car.id)*0.04;
-    m4full(car.x,car.y+bob+0.35,car.z,0,car.heading+spin,0,1,MV.model);
-    drawMesh(R,kartMeshFor(car,MESH),MV.model);
-    // 护盾光环
-    if(car.shield>0){
-      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-      m4full(car.x,car.y+1,car.z,s.raceTime*2,car.heading,0,1.7,MV.model);
-      drawMesh(R,MESH.box,MV.model); gl.disable(gl.BLEND);
-    }
-    // 涡轮尾焰
-    if(car.boost>0){
-      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-      const tailX=car.x-fx*1.6,tailZ=car.z-fz*1.6;
-      m4full(tailX,car.y+0.5,tailZ,s.raceTime*9,car.heading,0,0.8+Math.sin(s.raceTime*30)*0.2,MV.model);
-      drawMesh(R,MESH.box,MV.model); gl.disable(gl.BLEND);
-    }
+  // 爆炸粒子
+  for(const p of g.parts){
+    if(!p.active) continue;
+    const s=clamp(p.life/p.max,0.12,1)*0.85;
+    m4pose(p.x,p.y,p.z,0,s,s,s,M.model);
+    R.draw(MESH.part,M.model,p.color,1);
   }
-  // 命中闪光
-  if(s.flash>0){ gl.clearColor(0.9*s.flash,0.7*s.flash,0.3*s.flash,1); gl.clear(gl.COLOR_BUFFER_BIT); }
+
+  // 第一人称武器（跟随相机，放右下角）
+  if(me && me.alive){
+    const rx=Math.cos(yaw), rz=-Math.sin(yaw);
+    const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+    const bob=Math.sin(g.raceTime*3.5)*0.008;
+    const gx=M.eye[0]+rx*0.36+fx*0.55;
+    const gy=M.eye[1]-0.32+bob;
+    const gz=M.eye[2]+rz*0.36+fz*0.55;
+    m4full(gx,gy,gz,pitch*0.5,yaw,0,1,M.model);
+    R.draw(MESH.gun,M.model,null,1);
+  }
 }

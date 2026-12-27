@@ -1,10 +1,10 @@
-// ORBIT RUSH — Deno Deploy server
-// 静态托管 dist/index.html + WebSocket 房间（位置/技能广播）。
-// 协议：create / join -> created|joined；state -> 广播同房间；countdown/event 转发。
+// ASTRO ARENA — Deno Deploy server
+// 静态托管 dist/index.html + WebSocket 房间（第一人称玩家状态/事件广播）。
+// 协议：create / join -> created|joined；state -> 广播同房间玩家状态；countdown/event 转发。
 
 const INDEX = await (async () => {
   try { return await Deno.readTextFile(new URL("./dist/index.html", import.meta.url)); }
-  catch { return "<h1>ORBIT RUSH</h1><p>先运行 node tools/build.mjs 生成 dist/index.html</p>"; }
+  catch { return "<h1>ASTRO ARENA</h1><p>先运行 node tools/build.mjs 生成 dist/index.html</p>"; }
 })();
 
 type Conn = { id: string; ws: WebSocket; room: string; name: string; color: number | null };

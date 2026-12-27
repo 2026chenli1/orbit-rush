@@ -1,195 +1,186 @@
-// ===== 主入口：输入 / UI / 联机 / 主循环 =====
+// ===== 入口：Pointer Lock 隐藏鼠标 + 输入 + UI + 主循环 =====
 const $=id=>document.getElementById(id);
-const canvas=$('game');
-let R,MESH,tr,trackMesh,startMesh,clouds,s,MVnet;
-const keys={}; let camAngle=0, firingSkill=false, maxSpeedSeen=0;
-const params=new URLSearchParams(location.search);
-const TEST=params.has('autostart');
+let R,MESH,s=null,net=null,menuScene=null,input={fwd:0,strafe:0,jump:false,fire:false};
+let overShown=false,locked=false,lastNetSend=0,toastTimer=0,hitTimer=0;
+const keys=Object.create(null);
 
-function fmtTime(t){ const m=Math.floor(t/60),sec=Math.floor(t%60),ms=Math.floor((t%1)*100);
-  return m+':'+String(sec).padStart(2,'0')+'.'+String(ms).padStart(2,'0'); }
-function ordinal(n){ return n===1?'1st':n===2?'2nd':n===3?'3rd':n+'th'; }
-
-function initWorld(){
-  R=initGL(canvas); MESH=buildMeshes(R);
-  tr=buildTrack(14,9);
-  trackMesh=makeMesh(R.gl,buildTrackMesh(tr));
-  startMesh=makeMesh(R.gl,buildStartLine(tr));
-  const srng=makeRNG(777); clouds=makeClouds(srng,22);
+function fmtTime(t){ const m=Math.floor(t/60),sec=Math.floor(t%60); return m+':'+String(sec).padStart(2,'0'); }
+function showScreen(id){
+  for(const x of ['menu','roomScreen','over']) $(x).classList.toggle('hide',x!==id);
 }
-
-// ---------- 输入 ----------
-window.addEventListener('keydown',e=>{
-  keys[e.code]=true;
-  if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyE') firingSkill=true;
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
-});
-window.addEventListener('keyup',e=>{ keys[e.code]=false; });
-// Pointer Lock：点击游戏画布锁定鼠标（隐藏光标），移动鼠标环视
-canvas.addEventListener('click',()=>{ if(s&&s.state!=='countdown'||(s&&s.state==='race')){ if(document.pointerLockElement!==canvas) canvas.requestPointerLock&&canvas.requestPointerLock(); } });
-document.addEventListener('mousemove',e=>{
-  if(document.pointerLockElement===canvas){ camAngle=clamp(camAngle+e.movementX*0.004,-1.2,1.2); }
-});
-function readInput(){
-  const th=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
-  const st=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
-  const drift=!!keys['Space'];
-  const use=firingSkill; firingSkill=false;
-  return {throttle:th,steer:st,drift,use};
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('on'); toastTimer=1.6; }
+function requestLock(){
+  try{ const c=$('game'); if(c.requestPointerLock) c.requestPointerLock(); }catch(e){}
 }
-
-// ---------- 会话启动 ----------
-function startSolo(){
-  s=newSession('solo',Number(params.get('seed')||0)||Date.now()%1e6);
-  setupSolo(s,tr,Number(params.get('ai')||5));
-  s.trackMesh=trackMesh; s.startMesh=startMesh;
-  s.onPickup=(idx)=>toast('获得 '+SKILLS[idx].name);
-  s.onUseSkill=(id)=>{ const sk=SKILLS.find(x=>x.id===id); if(sk) toast('释放 '+sk.name); };
-  enterRace();
-}
-function startNetSession(peers,myId,mySlot){
-  s=newSession('net',Date.now()%1e6);
-  setupNet(s,tr,peers,myId,mySlot);
-  s.trackMesh=trackMesh; s.startMesh=startMesh;
-  s.onPickup=(idx)=>toast('获得 '+SKILLS[idx].name);
-  s.onUseSkill=(id)=>{ const sk=SKILLS.find(x=>x.id===id); if(sk) toast('释放 '+sk.name); };
-  enterRace();
-}
-function enterRace(){
-  $('menu').classList.add('hide'); $('roomScreen').classList.add('hide'); $('over').classList.add('hide');
-  $('hud').classList.add('on'); camAngle=0; maxSpeedSeen=0;
-  last=performance.now();
-}
-
-// ---------- 联机 ----------
-let net=null, pendingPeers=[];
-function openNet(autoCreate){
-  net=NetClient();
-  net.onStatus=(msg)=>toast(msg);
-  net.onState=(kind,a,b)=>{
-    if(kind==='peers'){
-      $('roomCode').textContent=net.room||'----';
-      $('roomInfo').textContent='已连接 '+a.length+' 位车手 · 分享房间码给好友';
-    } else if(kind==='state'){
-      if(s&&s.mode==='net') applyNetState(s,a,b);
-    }
-  };
-  net.onEvent=(m)=>{
-    if(m.t==='countdown'){ toast('倒计时 '+m.n);
-      if(s&&s.mode==='net'){ s.countdown=m.n; s.state='countdown'; } }
-    else if(m.t==='skill'&&s&&s.mode==='net'){
-      const to=s.cars.find(c=>c.id===m.to);
-      if(m.skill==='missile'&&to){ if(to.shield>0)to.shield=0; else{to.spin=1.2;to.speed*=0.4;to.hitFlash=0.6;} }
-      if(m.skill==='emp'){ for(const c of s.cars) if(c.id!==m.from){ if(c.shield>0)c.shield=0; else{c.slow=2.5;c.hitFlash=0.4;} } }
-    }
-  };
-  net.start(()=>{},autoCreate!==false);
-}
-function hostStartCountdown(){
-  if(!net||!net.connected) return;
-  let n=3;
-  const tick=()=>{ net.send({t:'countdown',n:n});
-    if(n<=0){ startNetSession(net.peers.size?Array.from(net.peers.entries()):[],net.myId,net.slot); return; }
-    n--; setTimeout(tick,1000); };
-  tick();
-}
-
-// ---------- UI 绑定 ----------
-$('btnSolo').onclick=()=>startSolo();
-$('btnCreate').onclick=()=>{ openNet(); setTimeout(()=>{ $('menu').classList.add('hide'); $('roomScreen').classList.remove('hide'); },300); };
-$('btnJoin').onclick=()=>{ const code=$('roomInput').value.trim().toUpperCase(); if(!code) return toast('请输入房间码');
-  openNet(false);
-  // 连上后由 start() 自动 join pendingRoom
-  const waitJoin=()=>{ if(net&&net.connected && net.pendingRoom){ /* 已在 onopen 处理 */ }
-    else setTimeout(waitJoin,100); };
-  // 设置 pendingRoom 供 start 的 onOpen 使用
-  net.pendingRoom=code;
-  $('menu').classList.add('hide'); $('roomScreen').classList.remove('hide'); $('roomCode').textContent=code;
-  $('roomInfo').textContent='正在连接房间 '+code+'…';
-  waitJoin(); };
-$('btnStartNet').onclick=()=>hostStartCountdown();
-$('btnLeave').onclick=()=>{ if(net&&net.ws)net.ws.close(); net=null; $('roomScreen').classList.add('hide'); $('menu').classList.remove('hide'); };
-$('btnAgain').onclick=()=>{ overShown=false; if(s&&s.mode==='net'){ startNetSession(net?Array.from(net.peers.entries()):[],net?net.myId:0,net?net.slot:0); } else startSolo(); };
-$('btnMenu').onclick=()=>{ s=null; overShown=false; $('hud').classList.remove('on'); $('over').classList.add('hide'); $('menu').classList.remove('hide'); document.exitPointerLock&&document.exitPointerLock(); };
-
-let toastTimer=0;
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.classList.remove('on'),1400); }
-
-// ---------- HUD ----------
-function updateHUD(){
-  if(!s) return;
-  const c=s.cars.find(x=>x.id===s.localId)||s.cars[0];
-  $('hLap').textContent=Math.min(c.lap+1,CAR_CFG.lapCount)+'/'+CAR_CFG.lapCount;
-  $('hRank').textContent=ordinal(c.rank||1);
-  $('hTime').textContent=fmtTime(s.raceTime);
-  $('hSpeed').textContent=Math.round(Math.abs(c.speed)*3.2);
-  maxSpeedSeen=Math.max(maxSpeedSeen,Math.abs(c.speed)*3.2);
-  const cnt=$('count');
-  if(s.state==='countdown'){ cnt.textContent=Math.ceil(s.countdown)>0?Math.ceil(s.countdown):'GO!'; }
-  else cnt.textContent='';
-  const slot=$('itemSlot'),icon=$('itemIcon'),hint=$('itemHint');
-  if(c.item!==null){ const sk=SKILLS[c.item]; icon.textContent=sk.icon; icon.style.color=sk.id==='boost'?'#8fe3c4':sk.id==='shield'?'#8fc6ff':sk.id==='missile'?'#ff9ec4':'#c3a6ff';
-    slot.classList.add('ready'); hint.textContent=sk.name+' · Shift/E'; }
-  else { icon.textContent='·'; icon.style.color=''; slot.classList.remove('ready'); hint.textContent='拾取道具'; }
-  const board=$('board');
-  const rank=s.cars.slice().sort((a,b)=>a.rank-b.rank);
-  board.innerHTML=rank.map((x,i)=>'<div class="'+(x.id===s.localId?'me':'')+'">'+(i+1)+'. '+x.name+' · '+Math.min(x.lap+1,CAR_CFG.lapCount)+'圈</div>').join('');
+function onGameEvent(ev,fromNet){
+  if(!ev) return;
+  if(ev.t==='shot' && !fromNet && net) net.sendEvent({t:'shot',id:ev.id});
+  else if(ev.t==='skill'){
+    if(!fromNet && net) net.sendEvent({t:'skill',id:ev.id,skill:ev.skill});
+    const me=localActor(s);
+    if(me && ev.id===me.id) toast(SKILL_NAMES[ev.skill]||'技能');
+  } else if(ev.t==='kill'){
+    const me=localActor(s);
+    if(me && ev.by===me.id) toast('击杀 '+ev.victimName);
+    else if(me && ev.victim===me.id){ $('vignette').classList.add('hit'); hitTimer=0.35; toast('被 '+ev.killerName+' 击杀'); }
+    if(!fromNet && net) net.sendEvent(ev);
+  } else if(ev.t==='go'){ toast('战斗开始！'); }
+  else if(ev.t==='over'){ showOver(); }
 }
 function showOver(){
-  const c=s.cars.find(x=>x.id===s.localId)||s.cars[0];
-  $('fRank').textContent='第 '+(c.rank||1)+' 名';
-  $('fTime').textContent=fmtTime(c.finishTime||s.raceTime);
-  $('fSpeed').textContent=Math.round(maxSpeedSeen)+' km/h';
-  $('over').classList.remove('hide');
+  if(overShown||!s) return;
+  overShown=true;
   document.exitPointerLock&&document.exitPointerLock();
+  const me=localActor(s), list=rankList(s), rank=list.findIndex(a=>a.id===s.localId)+1;
+  $('fRank').textContent='第 '+rank+' 名';
+  $('fKills').textContent=me?me.kills:0;
+  $('fDeaths').textContent=me?me.deaths:0;
+  $('fTime').textContent=fmtTime(s.raceTime);
+  $('hud').classList.remove('on');
+  showScreen('over');
+}
+function enterGame(doLock){
+  showScreen(null);
+  $('hud').classList.add('on');
+  overShown=false;
+  if(doLock!==false) requestLock();
+}
+function startSolo(doLock){
+  s=newSession('solo');
+  addLocal(s,'me','YOU',ACTOR_COLORS[0]);
+  const q=new URLSearchParams(location.search);
+  const n=Number(q.get('bots'))||5;
+  for(let i=0;i<Math.min(7,n);i++) addBot(s,i);
+  if(q.get('near')==='1'){
+    const me=localActor(s);
+    s.actors.forEach((a,i)=>{ if(a.id==='me'||!a.bot) return;
+      const k=s.actors.indexOf(a)-1;
+      a.x=(k-2)*3.2; a.z=me.z-9-k*2.2; a.yaw=Math.PI; a.tx=a.x; a.tz=a.z; });
+  }
+  s.countdown=(q.get('fast')==='1')?0:(doLock===false?0.35:3);
+  enterGame(doLock);
+}
+function startNetSession(peers,myId,slot,doLock){
+  s=newSession('net');
+  const myName='P'+(slot+1), myColor=ACTOR_COLORS[(slot+1)%ACTOR_COLORS.length];
+  addLocal(s,myId,myName,myColor);
+  for(const p of peers||[]) if(p.id!==myId) addRemote(s,p);
+  enterGame(doLock);
+  net&&net.send({t:'meta',name:myName,color:myColor});
+}
+function openNet(autoCreate){
+  net=NetClient();
+  net.onStatus=(msg)=>{ $('roomInfo').textContent=msg; };
+  net.onState=(kind,arg)=>{
+    if(kind==='peers'&&s){
+      const ids=arg;
+      for(const a of s.actors.slice()) if(a.remote&&!ids.includes(a.id)) s.actors.splice(s.actors.indexOf(a),1);
+    }
+    if(kind==='state'&&s) applyNetState(s,arg,net.myId);
+  };
+  net.onEvent=(ev)=>{
+    if(ev.t==='countdown'){
+      if(!s && net) startNetSession(Array.from(net.peers.values()).map(p=>p.state),net.myId,net.slot,false);
+      if(s) s.countdown=ev.n||3;
+    } else if(ev.t==='peers'){ /* handled by onState */ }
+    else onGameEvent(ev,true);
+  };
+  net.start(null,autoCreate);
 }
 
-// ---------- 主循环 ----------
-let last=0, overShown=false;
-function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
-  let input={throttle:0,steer:0,drift:false,use:false};
-  if(s){
-    input=readInput();
-    if(input.use){ const c=s.cars.find(x=>x.id===s.localId); if(c&&c.item!==null) useSkill(c,s); }
-    const prevOver=s.finished;
-    updateSession(s,dt,input);
-    if(s.mode==='net'&&net&&net.connected&&s.state==='race'){
-      const c=s.cars.find(x=>x.id===s.localId); if(c) net.sendState(c);
-    }
-    if(prevOver&&!overShown){ overShown=true; showOver(); }
-    updateHUD();
-    render(R,s,MESH,canvas,clouds,camAngle);
-  } else {
-    // 菜单背景：AI 车自动跑动的演示场景
-    if(menuScene){ updateSession(menuScene,dt,{throttle:0,steer:0,drift:false,use:false});
-      menuScene.raceTime=0; for(const c of menuScene.cars){ c.lap=0; } }
-    render(R,menuScene,MESH,canvas,clouds,Math.sin(now*0.0003)*0.4);
+// 输入绑定
+document.addEventListener('pointerlockchange',()=>{
+  locked=document.pointerLockElement===$('game');
+  $('locktip').classList.toggle('on',!!(s&&s.state==='play'&&!locked));
+});
+document.addEventListener('mousemove',(e)=>{
+  if(!locked||!s) return;
+  const a=localActor(s); if(!a||!a.alive) return;
+  const sens=0.0022;
+  a.yaw+=e.movementX*sens;
+  a.pitch=clamp(a.pitch-e.movementY*sens,-1.25,1.25);
+});
+$('game').addEventListener('mousedown',(e)=>{
+  if(e.button!==0) return;
+  if(!locked && s && s.state==='play'){ requestLock(); return; }
+  input.fire=true;
+});
+window.addEventListener('mouseup',()=>{ input.fire=false; });
+window.addEventListener('keydown',(e)=>{
+  keys[e.code]=true;
+  if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+  if((e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='ShiftRight') && s && s.state==='play'){
+    const me=localActor(s); if(me&&me.skill) useSkill(s,me,(ev)=>onGameEvent(ev,false));
   }
+});
+window.addEventListener('keyup',(e)=>{ keys[e.code]=false; });
+window.addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; input.fire=false; });
+
+// 按钮
+$('btnSolo').onclick=()=>startSolo();
+$('btnCreate').onclick=()=>{ openNet(true); $('roomCode').textContent='····'; showScreen('roomScreen'); };
+$('btnJoin').onclick=()=>{ const code=$('roomInput').value.trim(); if(!code) return toast('请输入房间码');
+  openNet(false); net.pendingRoom=code.toUpperCase(); $('roomCode').textContent=code.toUpperCase(); showScreen('roomScreen'); };
+$('btnStartNet').onclick=()=>{ if(!net||!net.room) return toast('尚未连上房间');
+  const peers=Array.from(net.peers.values()).map(p=>p.state);
+  startNetSession(peers,net.myId,net.slot,true);
+  net.send({t:'countdown',n:3});
+};
+$('btnLeave').onclick=()=>{ if(net){ try{net.ws.close();}catch(e){} net=null; } s=null; showScreen('menu'); };
+$('btnAgain').onclick=()=>{ if(s&&s.mode==='net'){ startNetSession(Array.from(net.peers.values()).map(p=>p.state),net.myId,net.slot); net.send({t:'countdown',n:3}); } else startSolo(); };
+$('btnMenu').onclick=()=>{ s=null; document.exitPointerLock&&document.exitPointerLock(); $('hud').classList.remove('on'); showScreen('menu'); };
+
+function readInput(){
+  input.fwd=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  input.strafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  input.jump=!!keys.Space;
+  return input;
+}
+function updateHUD(){
+  if(!s) return;
+  const me=localActor(s); if(!me) return;
+  $('hHp').textContent=Math.ceil(me.hp);
+  $('hpfill').style.width=clamp(me.hp,0,100)+'%';
+  $('hpbar').classList.toggle('low',me.hp<35);
+  $('hShield').textContent=me.shieldT>0?' · 护盾':'';
+  $('hKills').textContent=me.kills;
+  $('hDeaths').textContent=me.deaths;
+  $('hTime').textContent=fmtTime(s.raceTime);
+  $('count').textContent=s.state==='countdown'?Math.ceil(s.countdown):'';
+  $('skillName').textContent=me.skill?SKILL_NAMES[me.skill]:'无道具';
+  $('skillSlot').classList.toggle('ready',!!me.skill);
+  const list=rankList(s).slice(0,8);
+  $('board').innerHTML=list.map((a,i)=>'<div class="brow '+(a.id===s.localId?'me':'')+'"><span>'+(i+1)+'. '+a.name+'</span><span>'+a.kills+'</span></div>').join('');
+  $('locktip').classList.toggle('on',!!(s.state==='play'&&!locked));
+}
+
+let prev=0;
+function frame(now){
+  const dt=prev?clamp((now-prev)/1000,0,0.05):0.016; prev=now;
+  if(toastTimer>0){ toastTimer-=dt; if(toastTimer<=0) $('toast').classList.remove('on'); }
+  if(hitTimer>0){ hitTimer-=dt; if(hitTimer<=0) $('vignette').classList.remove('hit'); }
+  const active=s||menuScene;
+  if(s){
+    updateSession(s,dt,readInput(),(ev)=>onGameEvent(ev,false));
+    if(net&&net.connected&&s.state==='play'&&now-lastNetSend>50){
+      lastNetSend=now; const me=localActor(s); if(me) net.sendState(me);
+    }
+    updateHUD();
+  } else if(menuScene){
+    updateSession(menuScene,dt,{fwd:0,strafe:0},null);
+  }
+  render(R,active,MESH,$('game'));
   requestAnimationFrame(frame);
 }
-// 菜单演示场景
-let menuScene=null;
+
 function boot(){
-  try{
-    initWorld();
-    menuScene=newSession('solo',1);
-    setupSolo(menuScene,tr,3);
-    menuScene.trackMesh=trackMesh; menuScene.startMesh=startMesh;
-    menuScene.state='race'; menuScene.countdown=0;
-    // 让 AI 在菜单里跑起来
-    menuScene._demo=true;
-    last=performance.now();
-    if(TEST){
-      const seed=Number(params.get('seed')||0)||1;
-      s=newSession('solo',seed); setupSolo(s,tr,Number(params.get('ai')||5));
-      s.trackMesh=trackMesh; s.startMesh=startMesh;
-      if(params.has('autostart')){ s.state='race'; s.countdown=0; }
-      if(params.has('pos')){ const a=params.get('pos').split(',').map(Number); const c=s.cars.find(x=>x.id===s.localId); if(c){c.u=a[0]||0;c.lateral=a[1]||0;syncCarWorld(c,tr);} }
-      enterRace();
-    }
-    requestAnimationFrame(frame);
-  }catch(e){ const b=$('err'); b.style.display='block'; b.textContent='BOOT ERR: '+e.message; console.error(e); }
+  R=GLInit($('game'));
+  MESH=buildMeshes(R);
+  menuScene=newSession('solo'); addLocal(menuScene,'me','YOU',ACTOR_COLORS[0]);
+  for(let i=0;i<4;i++) addBot(menuScene,i);
+  const q=new URLSearchParams(location.search);
+  if(q.get('ws')){ /* 自定义服务端地址由 defaultWSURL 读取 */ }
+  if(q.get('autostart')==='1') startSolo(false);
+  requestAnimationFrame(frame);
 }
-boot();
+try{ boot(); }catch(e){ const b=$('err'); b.style.display='block'; b.textContent='BOOT ERR: '+e.message; }

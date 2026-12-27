@@ -3,93 +3,112 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>ORBIT RUSH · 卡丁车大奖赛</title>
+<title>ASTRO ARENA · 3D 联机太空射击</title>
 <style>
-  :root{--pink:#ff3b4e;--mint:#3ec46d;--lemon:#ffd23f;--lilac:#a855f7;--sky:#2f7bff;--ink:#8fd0f5;--panel:rgba(255,255,255,.94);--line:rgba(0,0,0,.12)}
+  :root{--cyan:#22e6ff;--pink:#ff3bd4;--lemon:#ffd23f;--green:#3ec46d;--red:#ff3b6b;--ink:#0a1024;--panel:rgba(14,22,46,.86)}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#1a2a3a;
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--ink);color:#eaf3ff;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
   #game{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none}
   .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
-    background:radial-gradient(130% 120% at 50% 25%,rgba(255,255,255,.12),rgba(20,70,130,.32));transition:opacity .35s}
+    background:radial-gradient(120% 110% at 50% 20%,rgba(34,230,255,.08),rgba(6,10,26,.82));transition:opacity .3s}
   .screen.hide{opacity:0;pointer-events:none}
-  .card{width:min(520px,94vw);background:var(--panel);border:3px solid #fff;border-radius:26px;
-    padding:clamp(22px,5vw,38px);text-align:center;backdrop-filter:blur(16px);box-shadow:0 16px 0 rgba(28,64,120,.25),0 24px 80px rgba(0,0,0,.25)}
-  .logo{font-size:clamp(38px,11vw,66px);font-weight:900;letter-spacing:.05em;line-height:1;
-    background:linear-gradient(100deg,#ff3b4e,#ff8c3b,#ffd23f);
-    -webkit-background-clip:text;background-clip:text;color:transparent}
-  .sub{margin-top:8px;font-size:12px;letter-spacing:.3em;color:#7a8899;text-transform:uppercase}
-  .desc{margin:20px auto 24px;max-width:400px;font-size:13px;line-height:1.85;color:#4a5b6e}
+  .card{width:min(520px,94vw);background:var(--panel);border:1px solid rgba(34,230,255,.28);border-radius:18px;
+    padding:clamp(22px,5vw,38px);text-align:center;backdrop-filter:blur(16px);box-shadow:0 0 60px rgba(34,230,255,.12),0 24px 80px rgba(0,0,0,.6)}
+  .logo{font-size:clamp(36px,10vw,62px);font-weight:900;letter-spacing:.06em;line-height:1;
+    background:linear-gradient(100deg,var(--cyan),#a99cff,var(--pink));
+    -webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 24px rgba(34,230,255,.35))}
+  .sub{margin-top:8px;font-size:12px;letter-spacing:.3em;color:#8fb4d8;text-transform:uppercase}
+  .desc{margin:20px auto 24px;max-width:400px;font-size:13px;line-height:1.85;color:#b9cde6}
   .btn{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;
-    width:100%;border:2px solid rgba(0,0,0,.08);border-radius:14px;padding:14px 20px;margin-top:10px;
-    font-size:15px;font-weight:800;letter-spacing:.04em;color:#fff;
-    background:linear-gradient(100deg,#3ec46d,#2f9e57);transition:transform .14s,box-shadow .14s;
-    box-shadow:0 4px 0 rgba(0,0,0,.15)}
-  .btn.alt{background:linear-gradient(100deg,#ff8c3b,#ff3b4e);color:#fff}
-  .btn.ghost{background:rgba(0,0,0,.05);color:#33445a;border:2px solid rgba(0,0,0,.1)}
-  .btn:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.2)}
-  .btn:active{transform:translateY(0)}
+    width:100%;border:1px solid rgba(34,230,255,.4);border-radius:12px;padding:13px 20px;margin-top:10px;
+    font-size:15px;font-weight:800;letter-spacing:.04em;color:#061424;
+    background:linear-gradient(100deg,var(--cyan),#7ef0ff);transition:transform .14s,box-shadow .14s;
+    box-shadow:0 0 22px rgba(34,230,255,.25)}
+  .btn.alt{background:linear-gradient(100deg,var(--pink),#ff7ae6);color:#1a0620;border-color:rgba(255,59,212,.5);box-shadow:0 0 22px rgba(255,59,212,.25)}
+  .btn.ghost{background:rgba(255,255,255,.05);color:#cfe2f7;border:1px solid rgba(255,255,255,.14);box-shadow:none}
+  .btn:hover{transform:translateY(-2px)} .btn:active{transform:translateY(0)}
   .row{display:flex;gap:10px;margin-top:10px}
-  .input{width:100%;border:2px solid rgba(0,0,0,.12);border-radius:12px;padding:12px 14px;margin-top:10px;
-    background:#fff;color:#1a2a3a;font-size:16px;text-align:center;letter-spacing:.28em;
+  .input{width:100%;border:1px solid rgba(34,230,255,.3);border-radius:10px;padding:12px 14px;margin-top:10px;
+    background:rgba(0,0,0,.35);color:#eaf3ff;font-size:16px;text-align:center;letter-spacing:.28em;
     text-transform:uppercase;font-weight:700;outline:none}
-  .input:focus{border-color:var(--sky)}
-  .label{font-size:11px;letter-spacing:.16em;color:#7a8899;text-transform:uppercase;margin-top:18px}
-  .keys{margin-top:22px;display:flex;gap:14px;justify-content:center;flex-wrap:wrap;font-size:11px;color:#6a7a8c}
-  .keys b{color:#2a3a4c;font-weight:800}
+  .input:focus{border-color:var(--cyan)}
+  .label{font-size:11px;letter-spacing:.16em;color:#8fb4d8;text-transform:uppercase;margin-top:18px}
+  .keys{margin-top:22px;display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:11px;color:#8fb4d8}
+  .keys b{color:var(--cyan);font-weight:800}
+  .roomtag{display:inline-block;margin-top:10px;font-size:26px;letter-spacing:.3em;color:var(--lemon);font-weight:900;text-shadow:0 0 20px rgba(255,210,63,.5)}
   .hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .3s}
   .hud.on{opacity:1}
-  .hud .tl{position:absolute;left:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);display:flex;gap:8px}
-  .hud .tr{position:absolute;right:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);text-align:right}
-  .pill{background:rgba(255,255,255,.92);border:2px solid #fff;border-radius:12px;padding:7px 12px;backdrop-filter:blur(8px);box-shadow:0 3px 0 rgba(0,0,0,.12)}
-  .pill .k{font-size:9px;letter-spacing:.16em;color:#7a8899;text-transform:uppercase}
+  .crosshair{position:absolute;left:50%;top:50%;width:22px;height:22px;transform:translate(-50%,-50%)}
+  .crosshair:before,.crosshair:after{content:"";position:absolute;background:var(--cyan);box-shadow:0 0 8px var(--cyan)}
+  .crosshair:before{left:50%;top:0;width:2px;height:22px;transform:translateX(-50%)}
+  .crosshair:after{top:50%;left:0;height:2px;width:22px;transform:translateY(-50%)}
+  .crosshair i{position:absolute;left:50%;top:50%;width:6px;height:6px;transform:translate(-50%,-50%);
+    border-radius:50%;background:#fff;box-shadow:0 0 8px var(--cyan)}
+  .pill{background:var(--panel);border:1px solid rgba(34,230,255,.25);border-radius:10px;padding:7px 12px;backdrop-filter:blur(8px)}
+  .pill .k{font-size:9px;letter-spacing:.16em;color:#8fb4d8;text-transform:uppercase}
   .pill .v{font-size:clamp(18px,5vw,26px);font-weight:900;line-height:1.1;font-variant-numeric:tabular-nums}
-  .v.pink{color:var(--pink)}.v.mint{color:var(--mint)}.v.lemon{color:#e8a800}.v.sky{color:var(--sky)}
-  .center-top{position:absolute;left:50%;top:14%;transform:translateX(-50%);text-align:center}
-  .count{font-size:clamp(60px,18vw,120px);font-weight:900;color:#fff;text-shadow:0 4px 0 #ff3b4e,0 0 40px rgba(255,59,78,.6)}
-  .item-slot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);width:76px;height:76px;
-    border:3px solid #fff;border-radius:16px;background:rgba(255,255,255,.94);display:flex;align-items:center;
-    justify-content:center;font-size:34px;font-weight:900;backdrop-filter:blur(8px);transition:transform .15s;box-shadow:0 4px 0 rgba(0,0,0,.15)}
-  .item-slot.ready{border-color:#ffd23f;box-shadow:0 0 28px rgba(255,210,63,.7);animation:pulse 1.2s infinite}
-  .item-slot .hint{position:absolute;bottom:-22px;font-size:10px;letter-spacing:.14em;color:#eaf2ff;text-shadow:0 1px 3px rgba(0,0,0,.5);white-space:nowrap;font-weight:700}
-  @keyframes pulse{50%{transform:scale(1.06)}}
-  .toast{position:absolute;left:50%;top:26%;transform:translateX(-50%);font-size:18px;font-weight:800;
-    color:#fff;text-shadow:0 2px 0 #ff3b4e,0 0 20px rgba(255,59,78,.6);opacity:0;transition:opacity .25s;white-space:nowrap}
+  .v.cyan{color:var(--cyan)}.v.pink{color:var(--pink)}.v.lemon{color:var(--lemon)}.v.green{color:var(--green)}
+  .hud .tl{position:absolute;left:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);display:flex;flex-direction:column;gap:8px}
+  .hpwrap{width:188px}
+  .hpbar{height:8px;border-radius:5px;background:rgba(255,255,255,.12);margin-top:6px;overflow:hidden}
+  .hpfill{height:100%;width:100%;background:linear-gradient(90deg,var(--green),#7ef58f);transition:width .12s}
+  .hpbar.low .hpfill{background:linear-gradient(90deg,var(--red),#ff7a9c)}
+  .hud .tr{position:absolute;right:clamp(10px,2.4vw,22px);top:clamp(10px,2.4vw,22px);display:flex;gap:8px}
+  .center-top{position:absolute;left:50%;top:13%;transform:translateX(-50%);text-align:center}
+  .count{font-size:clamp(60px,18vw,120px);font-weight:900;color:var(--cyan);text-shadow:0 0 40px rgba(34,230,255,.6)}
+  .toast{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:17px;font-weight:800;
+    color:var(--lemon);text-shadow:0 0 20px rgba(255,210,63,.6);opacity:0;transition:opacity .25s;white-space:nowrap}
   .toast.on{opacity:1}
   .board{position:absolute;left:clamp(10px,2.4vw,22px);bottom:clamp(10px,2.4vw,22px);
-    background:rgba(255,255,255,.92);border:2px solid #fff;border-radius:12px;padding:10px 12px;backdrop-filter:blur(8px);font-size:12px;line-height:1.7;min-width:108px;color:#1a2a3a;box-shadow:0 3px 0 rgba(0,0,0,.12)}
-  .board .me{color:var(--pink);font-weight:800}
-  .final .big{font-size:clamp(30px,9vw,52px);font-weight:900;margin:8px 0;color:#e8a800}
+    background:var(--panel);border:1px solid rgba(34,230,255,.25);border-radius:10px;padding:10px 12px;
+    backdrop-filter:blur(8px);font-size:12px;line-height:1.7;min-width:132px}
+  .board .me{color:var(--cyan);font-weight:800}
+  .board .brow{display:flex;justify-content:space-between;gap:12px}
+  .skill-slot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);min-width:170px;
+    border:1px solid rgba(34,230,255,.3);border-radius:12px;background:var(--panel);padding:8px 16px;
+    text-align:center;backdrop-filter:blur(8px)}
+  .skill-slot.ready{border-color:var(--lemon);box-shadow:0 0 26px rgba(255,210,63,.5);animation:pulse 1.2s infinite}
+  .skill-slot .sname{font-size:15px;font-weight:800;color:var(--lemon)}
+  .skill-slot .shint{font-size:10px;letter-spacing:.14em;color:#8fb4d8;margin-top:2px}
+  @keyframes pulse{50%{transform:translateX(-50%) scale(1.05)}}
+  .locktip{position:absolute;left:50%;top:62%;transform:translateX(-50%);padding:10px 18px;
+    background:var(--panel);border:1px solid rgba(34,230,255,.3);border-radius:10px;font-size:13px;
+    color:var(--cyan);opacity:0;transition:opacity .2s;white-space:nowrap}
+  .locktip.on{opacity:1}
+  .vignette{position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 120px rgba(255,59,107,0);transition:box-shadow .18s}
+  .vignette.hit{box-shadow:inset 0 0 120px rgba(255,59,107,.65)}
+  .final .big{font-size:clamp(30px,9vw,52px);font-weight:900;margin:8px 0;color:var(--lemon)}
   .final .stat{display:flex;justify-content:center;gap:24px;margin:18px 0 24px}
   .final .stat div{min-width:80px}
-  .final .stat .k{font-size:10px;letter-spacing:.14em;color:#7a8899}
-  .final .stat .v{font-size:24px;font-weight:800;margin-top:3px;color:#1a2a3a}
+  .final .stat .k{font-size:10px;letter-spacing:.14em;color:#8fb4d8}
+  .final .stat .v{font-size:24px;font-weight:800;margin-top:3px;color:var(--cyan)}
   .err{position:fixed;left:8px;bottom:8px;max-width:70vw;background:#3a0d1a;color:#ffd0dc;border:1px solid #7a2440;
     border-radius:8px;padding:8px 10px;font:12px/1.5 monospace;white-space:pre-wrap;display:none;z-index:99;pointer-events:none}
-  .roomtag{display:inline-block;margin-top:10px;font-size:12px;letter-spacing:.2em;color:var(--mint)}
 </style>
 </head>
 <body>
 <canvas id="game"></canvas>
+<div class="vignette" id="vignette"></div>
 
 <!-- 主菜单 -->
 <div class="screen" id="menu">
   <div class="card">
-    <div class="logo">ORBIT RUSH</div>
-    <div class="sub">卡丁车大奖赛 · 3D 竞速</div>
-    <p class="desc">和马力欧一起冲上彩虹赛道！撞问号砖块拿蘑菇、星星、龟壳、闪电，漂移过弯，抢先跑完 3 圈。</p>
+    <div class="logo">ASTRO ARENA</div>
+    <div class="sub">3D 联机太空射击 · 第一人称竞技场</div>
+    <p class="desc">在霓虹太空竞技场里疾走、跳跃、开火。拾取道具释放冲刺/护盾/火箭/电磁脉冲，先拿到 15 次击杀获胜。</p>
     <button class="btn" id="btnSolo">单人 · 对战 AI</button>
     <button class="btn alt" id="btnCreate">创建联机房间</button>
     <div class="row"><input class="input" id="roomInput" placeholder="输入房间码" maxlength="6">
       <button class="btn ghost" id="btnJoin" style="width:auto;margin-top:10px">加入</button></div>
-    <div class="keys"><span><b>W/↑</b> 油门</span><span><b>S/↓</b> 刹车</span><span><b>A D</b> 转向</span><span><b>空格</b> 漂移</span><span><b>Shift/E</b> 技能</span><span><b>鼠标</b> 环视</span></div>
+    <div class="keys"><span><b>WASD</b> 移动</span><span><b>鼠标</b> 瞄准(隐藏)</span><span><b>左键</b> 开火</span><span><b>空格</b> 跳跃</span><span><b>Shift</b> 冲刺</span><span><b>E</b> 技能</span><span><b>Esc</b> 解锁鼠标</span></div>
   </div>
 </div>
 
 <!-- 房间等待 -->
 <div class="screen hide" id="roomScreen">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vw,48px)">房间</div>
+    <div class="logo" style="font-size:clamp(28px,8vw,48px)">联机房间</div>
     <div class="roomtag" id="roomCode">----</div>
     <p class="desc" id="roomInfo">分享房间码给好友，或等待加入…</p>
     <button class="btn" id="btnStartNet">开始比赛</button>
@@ -99,23 +118,32 @@
 
 <!-- HUD -->
 <div class="hud" id="hud">
-  <div class="tl"><div class="pill"><div class="k">圈数</div><div class="v pink" id="hLap">1/3</div></div>
-    <div class="pill"><div class="k">名次</div><div class="v mint" id="hRank">1st</div></div>
-    <div class="pill"><div class="k">时间</div><div class="v lemon" id="hTime">0:00</div></div></div>
-  <div class="tr"><div class="pill"><div class="k">速度</div><div class="v sky" id="hSpeed">0</div></div></div>
+  <div class="crosshair"><i></i></div>
+  <div class="tl">
+    <div class="pill hpwrap"><div class="k">生命值 <span id="hShield"></span></div>
+      <div class="v green" id="hHp">100</div>
+      <div class="hpbar" id="hpbar"><div class="hpfill" id="hpfill"></div></div></div>
+  </div>
+  <div class="tr">
+    <div class="pill"><div class="k">击杀</div><div class="v cyan" id="hKills">0</div></div>
+    <div class="pill"><div class="k">阵亡</div><div class="v pink" id="hDeaths">0</div></div>
+    <div class="pill"><div class="k">时间</div><div class="v lemon" id="hTime">0:00</div></div>
+  </div>
   <div class="center-top"><div class="count" id="count"></div></div>
   <div class="toast" id="toast"></div>
-  <div class="item-slot" id="itemSlot"><span id="itemIcon">·</span><div class="hint" id="itemHint">拾取道具</div></div>
   <div class="board" id="board"></div>
+  <div class="skill-slot" id="skillSlot"><div class="sname" id="skillName">无道具</div><div class="shint">拾取金色道具箱 · E 释放</div></div>
+  <div class="locktip" id="locktip">点击画面锁定鼠标开始战斗 · Esc 解锁</div>
 </div>
 
 <!-- 结束 -->
 <div class="screen hide" id="over">
   <div class="card">
-    <div class="logo" style="font-size:clamp(28px,8vw,48px)">冲线！</div>
+    <div class="logo" style="font-size:clamp(28px,8vw,48px)">比赛结束</div>
     <div class="final"><div class="big" id="fRank">第 1 名</div>
-      <div class="stat"><div><div class="k">用时</div><div class="v mint" id="fTime">0:00</div></div>
-        <div><div class="k">最高速</div><div class="v sky" id="fSpeed">0</div></div></div></div>
+      <div class="stat"><div><div class="k">击杀</div><div class="v" id="fKills">0</div></div>
+        <div><div class="k">阵亡</div><div class="v" id="fDeaths">0</div></div>
+        <div><div class="k">用时</div><div class="v" id="fTime">0:00</div></div></div></div>
     <button class="btn" id="btnAgain">再来一局</button>
     <button class="btn ghost" id="btnMenu">返回菜单</button>
   </div>
@@ -176,477 +204,441 @@ function makeRNG(seed){
 }
 
 
-// ===== WebGL 初始化 + 着色器 + 几何体 =====
-const VS_LIT=`
-attribute vec3 aPos; attribute vec3 aNormal; attribute vec4 aColor;
-uniform mat4 uProj,uView,uModel;
-varying vec4 vColor; varying vec3 vNormal; varying vec3 vWorld;
-void main(){ vec4 wp=uModel*vec4(aPos,1.0); vWorld=wp.xyz;
-  vNormal=mat3(uModel)*aNormal; vColor=aColor; gl_Position=uProj*uView*wp; }`;
-const FS_LIT=`
-precision mediump float;
-varying vec4 vColor; varying vec3 vNormal; varying vec3 vWorld;
-uniform vec3 uLight,uCam,uSky; uniform float uFog;
+// ===== WebGL 内核：着色器 + 一次性上传的网格缓存（零每帧分配）=====
+const VS = `
+attribute vec3 aPos,aNor,aCol;
+uniform mat4 uVP,uModel;
+varying vec3 vCol,vNor,vWorld;
 void main(){
-  vec3 n=normalize(vNormal);
-  float diff=max(dot(n,normalize(uLight)),0.0);
-  // 卡通分级光照：明亮、清爽
-  float toon=diff>0.5?1.0:(diff>0.18?0.82:0.62);
-  vec3 col=vColor.rgb*(0.62+toon*0.5);
-  vec3 v=normalize(uCam-vWorld);
-  float rim=pow(1.0-max(dot(n,v),0.0),3.0);
-  col+=vColor.rgb*rim*0.18;
-  float d=length(uCam-vWorld);
-  float fog=clamp((d-uFog)/110.0,0.0,0.78);
-  col=mix(col,uSky,fog);
-  gl_FragColor=vec4(col,vColor.a);
+  vec4 w=uModel*vec4(aPos,1.0);
+  vWorld=w.xyz;
+  vNor=mat3(uModel)*aNor;
+  vCol=aCol;
+  gl_Position=uVP*w;
 }`;
-const VS_PT=`
-attribute vec3 aPos; attribute vec4 aColor; attribute float aSize;
-uniform mat4 uProj,uView; varying vec4 vColor;
-void main(){ vColor=aColor; gl_Position=uProj*uView*vec4(aPos,1.0); gl_PointSize=aSize; }`;
-const FS_PT=`
-precision mediump float; varying vec4 vColor;
-void main(){ vec2 d=gl_PointCoord-vec2(0.5); float r=length(d);
-  if(r>0.5) discard; gl_FragColor=vec4(vColor.rgb,vColor.a*smoothstep(0.5,0.0,r)); }`;
+const FS = `
+precision mediump float;
+varying vec3 vCol,vNor,vWorld;
+uniform vec3 uLight,uCam,uFogCol,uTint;
+uniform float uFogNear,uFogFar,uAlpha;
+void main(){
+  vec3 n=normalize(vNor);
+  float diff=max(dot(n,normalize(uLight)),0.0);
+  vec3 col=vCol*uTint*(0.52+diff*0.62);
+  vec3 v=normalize(uCam-vWorld);
+  float rim=pow(1.0-max(dot(n,v),0.0),2.5);
+  col+=vCol*uTint*rim*0.35;
+  float d=length(uCam-vWorld);
+  float fog=clamp((d-uFogNear)/(uFogFar-uFogNear),0.0,0.85);
+  col=mix(col,uFogCol,fog);
+  gl_FragColor=vec4(col,uAlpha);
+}`;
 
-function compile(gl,type,src){ const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
-  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error('shader: '+gl.getShaderInfoLog(s)); return s; }
-function program(gl,vs,fs){ const p=gl.createProgram();
-  gl.attachShader(p,compile(gl,gl.VERTEX_SHADER,vs));gl.attachShader(p,compile(gl,gl.FRAGMENT_SHADER,fs));
-  gl.linkProgram(p); if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error('link: '+gl.getProgramInfoLog(p)); return p; }
-function initGL(canvas){
-  const gl=canvas.getContext('webgl',{antialias:true,alpha:false})||canvas.getContext('experimental-webgl');
-  if(!gl) throw new Error('WebGL unavailable');
-  const lit=program(gl,VS_LIT,FS_LIT), pt=program(gl,VS_PT,FS_PT);
-  const L={aPos:gl.getAttribLocation(lit,'aPos'),aNormal:gl.getAttribLocation(lit,'aNormal'),aColor:gl.getAttribLocation(lit,'aColor'),
-    uProj:gl.getUniformLocation(lit,'uProj'),uView:gl.getUniformLocation(lit,'uView'),uModel:gl.getUniformLocation(lit,'uModel'),
-    uLight:gl.getUniformLocation(lit,'uLight'),uCam:gl.getUniformLocation(lit,'uCam'),
-    uFog:gl.getUniformLocation(lit,'uFog'),uSky:gl.getUniformLocation(lit,'uSky')};
-  const P={aPos:gl.getAttribLocation(pt,'aPos'),aColor:gl.getAttribLocation(pt,'aColor'),aSize:gl.getAttribLocation(pt,'aSize'),
-    uProj:gl.getUniformLocation(pt,'uProj'),uView:gl.getUniformLocation(pt,'uView')};
-  gl.enable(gl.DEPTH_TEST); return {gl,lit,pt,L,P};
-}
-function hex(h,a){ a=(a===undefined?1:a); return [((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255,a]; }
-function tint(c,f){ return [c[0]*f,c[1]*f,c[2]*f,c[3]]; }
+function hex(h){ return [((h>>16)&255)/255,((h>>8)&255)/255,(h&255)/255]; }
+function tint(c,f){ return [c[0]*f,c[1]*f,c[2]*f]; }
 
-// poly: faces 为顶点索引数组，自动面法线
-function poly(verts,faces,colors){
-  const pos=[],normal=[],col=[],idx=[];
-  faces.forEach((f,fi)=>{
-    const a=verts[f[0]],b=verts[f[1]],c=verts[f[2]];
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx; const l=Math.hypot(nx,ny,nz)||1; nx/=l;ny/=l;nz/=l;
-    const base=pos.length/3, cc=(colors&&colors[fi])||[1,1,1,1];
-    f.forEach(vi=>{ pos.push(verts[vi][0],verts[vi][1],verts[vi][2]); normal.push(nx,ny,nz); col.push(cc[0],cc[1],cc[2],cc[3]); });
-    for(let k=1;k<f.length-1;k++) idx.push(base,base+k,base+k+1);
-  });
-  return {pos,normal,color:col,idx};
-}
-function geomCube(col){
-  const v=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
-  const f=[[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7],[0,1,5,4]];
-  return poly(v,f,f.map(()=>col));
-}
-function geomOcta(c1,c2){
-  const v=[[0,1,0],[0,-1,0],[1,0,0],[-1,0,0],[0,0,1],[0,0,-1]];
-  const f=[[0,4,2],[0,2,5],[0,5,3],[0,3,4],[1,2,4],[1,5,2],[1,3,5],[1,4,3]];
-  return poly(v,f,f.map((_,i)=>i%2?c2:c1));
-}
-// 卡丁车：车身 + 座舱 + 尾翼（朝 +Z 为车头）
-function geomKart(body,accent,glow){
-  const v=[
-    [-0.9,-0.2,-1.4],[0.9,-0.2,-1.4],[0.9,-0.2,1.4],[-0.9,-0.2,1.4], //0-3 底盘
-    [-0.72,0.35,-0.9],[0.72,0.35,-0.9],[0.72,0.35,0.5],[-0.72,0.35,0.5], //4-7 车身
-    [-0.5,0.85,-0.2],[0.5,0.85,-0.2],[0.5,0.85,0.3],[-0.5,0.85,0.3], //8-11 座舱
-    [-1.0,0.9,-1.3],[1.0,0.9,-1.3],[1.0,0.9,-1.0],[-1.0,0.9,-1.0]   //12-15 尾翼
-  ];
-  const f=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[12,13,14,15],
-    [0,4,7,3],[1,2,6,5],[3,7,11,8],[2,5,9,10],[4,5,9,8],[7,6,10,11],
-    [0,1,5,4],[3,2,6,7],[12,15,14,13]];
-  const c=f.map((_,i)=> i<4?body : (i<8?accent : (i<12?tint(body,0.75):glow)));
-  // 把 4 个车轮直接合并进同一网格，避免每车 4 次额外 draw call
-  const wheel=hex(0x2b2f3a), hub=hex(0xf2f2f2);
-  const wheels=[[-0.95,1.0],[0.95,1.0],[-0.95,-1.0],[0.95,-1.0]];
-  for(const [wx,wz] of wheels){
-    const base=v.length;
-    const s=0.34;
-    v.push([wx-s,-0.42,wz-s],[wx+s,-0.42,wz-s],[wx+s,0.02,wz-s],[wx-s,0.02,wz-s],
-           [wx-s,-0.42,wz+s],[wx+s,-0.42,wz+s],[wx+s,0.02,wz+s],[wx-s,0.02,wz+s]);
-    f.push([base,base+1,base+2,base+3],[base+4,base+5,base+6,base+7],
-           [base,base+4,base+7,base+3],[base+1,base+5,base+6,base+2],
-           [base+3,base+2,base+6,base+7],[base,base+1,base+5,base+4]);
-    for(let k=0;k<6;k++) c.push(k<2?wheel:(k<4?wheel:hub));
-  }
-  return poly(v,f,c);
-}
-// 问号砖块（金色立方体，马里奥风道具箱）
-function geomQuestion(){
-  const gold=hex(0xffc93c),dark=hex(0xe89a1e);
-  return poly(
-    [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]],
-    [[0,1,2,3],[4,5,6,7],[0,4,7,3],[1,5,6,2],[3,2,6,7],[0,1,5,4]],
-    [gold,dark,gold,gold,dark,gold]);
-}
-// 云朵（多个立方体团簇）
-function geomCloud(){
-  const w=hex(0xffffff),sh=hex(0xdfe9ff);
-  const v=[],f=[],c=[];
-  const blobs=[[-1.6,0,0,1.2],[0,0.4,0,1.7],[1.5,0,0,1.1],[0.4,-0.1,0.6,1.0]];
-  for(const [bx,by,bz,r] of blobs){
-    const base=v.length;
-    v.push([bx-r,by-r,bz-r],[bx+r,by-r,bz-r],[bx+r,by+r,bz-r],[bx-r,by+r,bz-r],
-           [bx-r,by-r,bz+r],[bx+r,by-r,bz+r],[bx+r,by+r,bz+r],[bx-r,by+r,bz+r]);
-    f.push([base,base+1,base+2,base+3],[base+4,base+5,base+6,base+7],
-           [base,base+4,base+7,base+3],[base+1,base+5,base+6,base+2],
-           [base+3,base+2,base+6,base+7],[base,base+1,base+5,base+4]);
-    for(let k=0;k<6;k++) c.push(k===3?sh:w);
-  }
-  return poly(v,f,c);
-}
-// 草地平面（大块绿色，带棋盘深浅）
-function geomGround(size,step){
-  const pos=[],normal=[],col=[],idx=[];
-  const g1=hex(0x74c96a),g2=hex(0x66bd5e);
-  let n=0;
-  for(let x=-size;x<size;x+=step) for(let z=-size;z<size;z+=step){
-    const base=pos.length/3;
-    pos.push(x,-0.35,z, x+step,-0.35,z, x+step,-0.35,z+step, x,-0.35,z+step);
-    for(let k=0;k<4;k++) normal.push(0,1,0);
-    const cc=((x/step+z/step)&1)?g1:g2;
-    for(let k=0;k<4;k++) col.push(cc[0],cc[1],cc[2],1);
-    idx.push(base,base+1,base+2, base,base+2,base+3); n++;
-  }
-  return {pos,normal,color:col,idx};
-}
-// 赛道分段网格：由赛道采样点构建（在 20_track 里生成数据）
-function meshFromData(m){ return m; }
-function makeMesh(gl,m){
-  const b={};
-  b.pos=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.pos);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.pos),gl.STATIC_DRAW);
-  b.normal=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.normal);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.normal),gl.STATIC_DRAW);
-  b.color=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b.color);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(m.color),gl.STATIC_DRAW);
-  b.idx=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,b.idx);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(m.idx),gl.STATIC_DRAW);
-  b.count=m.idx.length; return b;
-}
-function drawMesh(R,mesh,model){
-  const {gl,L}=R;
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.pos);gl.enableVertexAttribArray(L.aPos);gl.vertexAttribPointer(L.aPos,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.normal);gl.enableVertexAttribArray(L.aNormal);gl.vertexAttribPointer(L.aNormal,3,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ARRAY_BUFFER,mesh.color);gl.enableVertexAttribArray(L.aColor);gl.vertexAttribPointer(L.aColor,4,gl.FLOAT,false,0,0);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,mesh.idx);
-  gl.uniformMatrix4fv(L.uModel,false,model);
-  gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_SHORT,0);
-}
-
-
-// ===== 赛道：闭合参数曲线 + 采样 =====
-// 中心线由控制点构成的闭合 Catmull-Rom 样条定义，带高度起伏
-const TRACK_CTRL=[
-  [0,0,0],[26,0,-6],[46,2,-34],[40,4,-66],[8,6,-78],
-  [-24,5,-70],[-46,2,-44],[-50,0,-14],[-36,0,10],[-14,0,12]
-];
-function catmull(p0,p1,p2,p3,t){
-  const t2=t*t,t3=t2*t, r=[0,0,0];
-  for(let k=0;k<3;k++) r[k]=0.5*((2*p1[k])+(-p0[k]+p2[k])*t+(2*p0[k]-5*p1[k]+4*p2[k]-p3[k])*t2+(-p0[k]+3*p1[k]-3*p2[k]+p3[k])*t3);
-  return r;
-}
-function buildTrack(segPer=14,width=9){
-  const pts=[], ctrl=TRACK_CTRL, n=ctrl.length;
-  for(let i=0;i<n;i++){
-    const p0=ctrl[(i-1+n)%n],p1=ctrl[i],p2=ctrl[(i+1)%n],p3=ctrl[(i+2)%n];
-    for(let s=0;s<segPer;s++) pts.push(catmull(p0,p1,p2,p3,s/segPer));
-  }
-  const N=pts.length;
-  // 累积弧长
-  const cum=[0];
-  for(let i=1;i<=N;i++){ const a=pts[i-1],b=pts[i%N]; cum.push(cum[i-1]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])); }
-  const total=cum[N];
-  // 每点切线/横向（水平面法线）
-  const tan=[],side=[];
-  for(let i=0;i<N;i++){
-    const a=pts[(i-1+N)%N],b=pts[(i+1)%N];
-    let dx=b[0]-a[0],dz=b[2]-a[2]; const l=Math.hypot(dx,dz)||1; dx/=l;dz/=l;
-    tan.push([dx,0,dz]); side.push([-dz,0,dx]); // 横向指向左侧
-  }
-  return {pts,tan,side,cum,total,width,N};
-}
-// 按归一化弧长 u(0..1) 取中心点与朝向
-function trackAt(tr,u){
-  u=((u%1)+1)%1;
-  const target=u*tr.total;
-  // 二分找段
-  let lo=0,hi=tr.N;
-  while(lo<hi){ const m=(lo+hi)>>1; if(tr.cum[m]<target) lo=m+1; else hi=m; }
-  const i=Math.max(0,Math.min(tr.N-1,lo-1));
-  const seg=tr.cum[i+1]-tr.cum[i]||1, f=(target-tr.cum[i])/seg;
-  const a=tr.pts[i],b=tr.pts[(i+1)%tr.N];
-  const x=lerp(a[0],b[0],f),y=lerp(a[1],b[1],f),z=lerp(a[2],b[2],f);
-  const t=tr.tan[i], heading=Math.atan2(t[0],t[2]); // 朝向（+Z 为 0）
-  return {x,y,z,heading,side:tr.side[i],i};
-}
-// 世界坐标 -> 最近赛道点 {u, lateral}
-function projectToTrack(tr,x,z){
-  let best=1e9,bi=0;
-  for(let i=0;i<tr.N;i++){
-    const p=tr.pts[i], dx=x-p[0],dz=z-p[2],d=dx*dx+dz*dz;
-    if(d<best){ best=d;bi=i; }
-  }
-  const p=tr.pts[bi],s=tr.side[bi];
-  const lateral=(x-p[0])*s[0]+(z-p[2])*s[2];
-  return {u:tr.cum[bi]/tr.total,lateral,i:bi};
-}
-// 生成路面 + 护栏网格（顶点色）
-function buildTrackMesh(tr){
-  const pos=[],normal=[],col=[],idx=[],N=tr.N,W=tr.width;
-  // 马里奥风：浅灰柏油路 + 红白路缘
-  const roadA=hex(0x9aa3b2),roadB=hex(0x8d96a6),edge=hex(0xff4d5e),glow=hex(0xffffff);
-  // 路面：每段两个三角形（quad）
-  for(let i=0;i<N;i++){
-    const p=tr.pts[i],s=tr.side[i];
-    const l=[p[0]+s[0]*W,p[1],p[2]+s[2]*W], r=[p[0]-s[0]*W,p[1],p[2]-s[2]*W];
-    const c=(i%2)?roadA:roadB;
-    const base=pos.length/3;
-    pos.push(l[0],l[1],l[2], r[0],r[1],r[2]);
-    normal.push(0,1,0, 0,1,0); col.push(c[0],c[1],c[2],1, c[0],c[1],c[2],1);
-    idx.push(base,base+1,base+2);
-  }
-  // 用带状四边形连接相邻段
-  pos.length=0;normal.length=0;col.length=0;idx.length=0;
-  for(let i=0;i<N;i++){
-    const p=tr.pts[i],s=tr.side[i],pn=tr.pts[(i+1)%N],sn=tr.side[(i+1)%N];
-    const l =[p[0]+s[0]*W,p[1]+0.02,p[2]+s[2]*W], r =[p[0]-s[0]*W,p[1]+0.02,p[2]-s[2]*W];
-    const ln=[pn[0]+sn[0]*W,pn[1]+0.02,pn[2]+sn[2]*W], rn=[pn[0]-sn[0]*W,pn[1]+0.02,pn[2]-sn[2]*W];
-    const c=(i%2)?roadA:roadB;
-    const base=pos.length/3;
-    [l,r,ln,rn].forEach(v=>{ pos.push(v[0],v[1],v[2]); normal.push(0,1,0); col.push(c[0],c[1],c[2],1); });
-    idx.push(base,base+2,base+1, base+1,base+2,base+3);
-  }
-  // 左右护栏（立起来的细带）
-  const buildRail=(sign)=>{
-    for(let i=0;i<N;i++){
-      const p=tr.pts[i],s=tr.side[i],pn=tr.pts[(i+1)%N],sn=tr.side[(i+1)%N];
-      const bx=p[0]+sign*s[0]*W, bz=p[2]+sign*s[2]*W;
-      const bxn=pn[0]+sign*sn[0]*W, bzn=pn[2]+sign*sn[2]*W;
-      const c=(i>>1)%2?edge:glow; // 红白交替条纹
-      const base=pos.length/3;
-      [ [bx,p[1],bz],[bx,p[1]+1.1,bz],[bxn,pn[1],bzn],[bxn,pn[1]+1.1,bzn] ].forEach((v)=>{
-        pos.push(v[0],v[1],v[2]); normal.push(-sign*s[0]*0.6,0.4,-sign*s[2]*0.6);
-        col.push(c[0],c[1],c[2],1);
-      });
-      idx.push(base,base+1,base+2, base+1,base+3,base+2);
+function GLInit(canvas){
+  const gl=canvas.getContext('webgl',{antialias:true,alpha:false,powerPreference:'high-performance',desynchronized:true})
+          ||canvas.getContext('experimental-webgl');
+  if(!gl) throw new Error('WebGL 不可用');
+  const sh=(type,src)=>{ const s=gl.createShader(type); gl.shaderSource(s,src); gl.compileShader(s);
+    if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+  const prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS)); gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));
+  gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const loc={
+    aPos:gl.getAttribLocation(prog,'aPos'),aNor:gl.getAttribLocation(prog,'aNor'),aCol:gl.getAttribLocation(prog,'aCol'),
+    uVP:gl.getUniformLocation(prog,'uVP'),uModel:gl.getUniformLocation(prog,'uModel'),
+    uLight:gl.getUniformLocation(prog,'uLight'),uCam:gl.getUniformLocation(prog,'uCam'),
+    uFogCol:gl.getUniformLocation(prog,'uFogCol'),uTint:gl.getUniformLocation(prog,'uTint'),
+    uFogNear:gl.getUniformLocation(prog,'uFogNear'),uFogFar:gl.getUniformLocation(prog,'uFogFar'),
+    uAlpha:gl.getUniformLocation(prog,'uAlpha')
+  };
+  gl.enableVertexAttribArray(loc.aPos); gl.enableVertexAttribArray(loc.aNor); gl.enableVertexAttribArray(loc.aCol);
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+  gl.uniform3f(loc.uLight,0.45,0.85,0.3);
+  return {
+    gl,prog,loc,
+    // 网格只上传一次，之后只换 uniform 和绑定
+    upload(data){
+      const mk=(arr,target)=>{ const b=gl.createBuffer(); gl.bindBuffer(target,b); gl.bufferData(target,arr,gl.STATIC_DRAW); return b; };
+      return {
+        pos:mk(data.pos,gl.ARRAY_BUFFER),
+        nor:mk(data.normal,gl.ARRAY_BUFFER),
+        col:mk(data.color,gl.ARRAY_BUFFER),
+        idx:mk(data.idx,gl.ELEMENT_ARRAY_BUFFER),
+        count:data.idx.length
+      };
+    },
+    draw(mesh,model,tintCol,alpha){
+      const g=gl;
+      g.bindBuffer(g.ARRAY_BUFFER,mesh.pos); g.vertexAttribPointer(loc.aPos,3,g.FLOAT,false,0,0);
+      g.bindBuffer(g.ARRAY_BUFFER,mesh.nor); g.vertexAttribPointer(loc.aNor,3,g.FLOAT,false,0,0);
+      g.bindBuffer(g.ARRAY_BUFFER,mesh.col); g.vertexAttribPointer(loc.aCol,3,g.FLOAT,false,0,0);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,mesh.idx);
+      g.uniformMatrix4fv(loc.uModel,false,model);
+      g.uniform3f(loc.uTint,tintCol?tintCol[0]:1,tintCol?tintCol[1]:1,tintCol?tintCol[2]:1);
+      g.uniform1f(loc.uAlpha,alpha===undefined?1:alpha);
+      g.drawElements(g.TRIANGLES,mesh.count,g.UNSIGNED_SHORT,0);
     }
   };
-  buildRail(1); buildRail(-1);
-  return {pos,normal,color:col,idx};
 }
-// 起跑线格子（单独网格）
-function buildStartLine(tr){
-  const pos=[],normal=[],col=[],idx=[];
-  const p=tr.pts[0],s=tr.side[0],t=tr.tan[0],W=tr.width;
-  const a=hex(0xffffff),b=hex(0x1a2040);
-  for(let r=0;r<2;r++) for(let c=0;c<8;c++){
-    const off=-W+ c*(2*W/8), zoff=r*1.5-1.5;
-    const x=p[0]+s[0]*off+t[0]*zoff, y=p[1]+0.04, z=p[2]+s[2]*off+t[2]*zoff;
-    const colr=(r+c)%2?a:b;
-    const base=pos.length/3;
-    const w=2*W/8*0.5, d=0.75;
-    [[-w,-d],[w,-d],[-w,d],[w,d]].forEach(([ox,oz])=>{
-      pos.push(x+s[0]*ox+t[0]*oz, y, z+s[2]*ox+t[2]*oz); normal.push(0,1,0); col.push(colr[0],colr[1],colr[2],1);
-    });
-    idx.push(base,base+2,base+1, base+1,base+2,base+3);
+
+// 几何构造器：收集三角面，输出 TypedArray
+function poly(){
+  const pos=[],nor=[],col=[],idx=[];
+  return {
+    quad(a,b,c,d,n,color){
+      const base=pos.length/3;
+      for(const v of [a,b,c,d]){ pos.push(v[0],v[1],v[2]); nor.push(n[0],n[1],n[2]); col.push(color[0],color[1],color[2]); }
+      idx.push(base,base+1,base+2, base,base+2,base+3);
+    },
+    box(cx,cy,cz,w,h,d,color){
+      const x=cx-w/2,y=cy-h/2,z=cz-d/2, X=cx+w/2,Y=cy+h/2,Z=cz+d/2;
+      const C=Array.isArray(color)?color:hex(color);
+      this.quad([x,y,Z],[X,y,Z],[X,Y,Z],[x,Y,Z],[0,0,1],C);
+      this.quad([X,y,z],[x,y,z],[x,Y,z],[X,Y,z],[0,0,-1],tint(C,0.82));
+      this.quad([X,y,Z],[X,y,z],[X,Y,z],[X,Y,Z],[1,0,0],tint(C,0.9));
+      this.quad([x,y,z],[x,y,Z],[x,Y,Z],[x,Y,z],[-1,0,0],tint(C,0.9));
+      this.quad([x,Y,Z],[X,Y,Z],[X,Y,z],[x,Y,z],[0,1,0],tint(C,1.08));
+      this.quad([x,y,z],[X,y,z],[X,y,Z],[x,y,Z],[0,-1,0],tint(C,0.65));
+    },
+    build(){ return {pos:new Float32Array(pos),normal:new Float32Array(nor),
+      color:new Float32Array(col),idx:new Uint16Array(idx)}; }
+  };
+}
+
+// 机器人/玩家机甲模型（人形轮廓：头/躯干/肩/腿，顶点色浅灰，靠 uTint 染队色）
+function geomBot(){
+  const p=poly();
+  p.box(0,0.55,0, 0.62,0.68,0.36, 0xdde6f5);      // 躯干
+  p.box(0,1.12,0, 0.34,0.34,0.34, 0xffffff);      // 头
+  p.box(0,1.12,0.18, 0.22,0.10,0.04, 0x22e6ff);   // 面罩
+  p.box(-0.48,0.72,0, 0.26,0.26,0.3, 0xb9c7dc);   // 左肩
+  p.box( 0.48,0.72,0, 0.26,0.26,0.3, 0xb9c7dc);   // 右肩
+  p.box(-0.48,0.35,0.16, 0.16,0.16,0.52, 0xa9b8d0); // 左臂
+  p.box( 0.48,0.35,0.16, 0.16,0.16,0.52, 0xa9b8d0); // 右臂
+  p.box(-0.18,0.08,0, 0.22,0.22,0.26, 0x8fa0bb);  // 左腿
+  p.box( 0.18,0.08,0, 0.22,0.22,0.26, 0x8fa0bb);  // 右腿
+  return p.build();
+}
+// 子弹（细长发光体）
+function geomBolt(){ const p=poly(); p.box(0,0,0, 0.12,0.12,0.5, 0xffffff); return p.build(); }
+// 爆炸粒子（小立方体）
+function geomCubeSmall(){ const p=poly(); p.box(0,0,0, 0.24,0.24,0.24, 0xffffff); return p.build(); }
+// 掩体柱（带条纹感：主体 + 顶帽）
+function geomPillar(){ const p=poly();
+  p.box(0,1.5,0, 2,3,2, 0x3a4a72);
+  p.box(0,3.08,0, 2.2,0.22,2.2, 0x22e6ff);
+  p.box(0,0.1,0, 2.2,0.2,2.2, 0x6a4cff);
+  return p.build();
+}
+// 道具箱（旋转八面体近似：两个错开的方盒）
+function geomPickup(){ const p=poly();
+  p.box(0,0.35,0, 0.55,0.55,0.55, 0xffd23f);
+  p.box(0,0.35,0, 0.72,0.14,0.14, 0xfff3b0);
+  p.box(0,0.35,0, 0.14,0.72,0.14, 0xfff3b0);
+  return p.build();
+}
+// 护盾球（低面数立方体，半透明）
+function geomShield(){ const p=poly(); p.box(0,0.7,0, 1.5,1.8,1.5, 0x66e0ff); return p.build(); }
+
+
+// ===== 竞技场：几何布局 + 碰撞 + 射线检测 =====
+const ARENA_HALF=28;              // 半边长，场地 56x56
+const EYE=1.55;                   // 第一人称眼高
+const BOTS=[                      // 掩体柱 {x,z,w,h,d}
+  {x:-10,z:-10,w:2.6,h:3.2,d:2.6},{x:10,z:-10,w:2.6,h:3.2,d:2.6},
+  {x:-10,z:10,w:2.6,h:3.2,d:2.6}, {x:10,z:10,w:2.6,h:3.2,d:2.6},
+  {x:-7,z:-16,w:3,h:2.6,d:1.6},  {x:7,z:16,w:3,h:2.6,d:1.6},
+  {x:-16,z:0,w:1.6,h:2.6,d:4},   {x:16,z:0,w:1.6,h:2.6,d:4},
+  {x:-5,z:-3,w:2,h:2.2,d:2},     {x:5,z:3,w:2,h:2.2,d:2},
+  {x:-5,z:4,w:1.8,h:1.8,d:1.8},  {x:5,z:-4,w:1.8,h:1.8,d:1.8}
+];
+const SPAWNS=[
+  [0,22],[-14,18],[14,18],[-20,-8],[20,-8],[-12,-20],[12,-20],[0,-22]
+];
+const PICKUP_SPOTS=[[0,0],[-18,-18],[18,-18],[-18,18],[18,18],[0,-24],[0,24]];
+
+// 生成静态竞技场网格（地面棋盘 + 边界墙 + 掩体柱），一次上传
+function buildArenaMesh(){
+  const p=poly();
+  const S=ARENA_HALF, step=4;
+  // 地面棋盘格
+  for(let x=-S;x<S;x+=step) for(let z=-S;z<S;z+=step){
+    const a=((x/step+z/step)&1)===0;
+    p.quad([x,0,z+step],[x+step,0,z+step],[x+step,0,z],[x,0,z],[0,1,0],
+      a?hex(0x16213e):hex(0x1b2a4d));
   }
-  return {pos,normal,color:col,idx};
+  // 四周边界墙（高 4.5，霓虹顶边）
+  const H=4.5;
+  p.box(0,H/2,-S-0.5, S*2+2,H,1, 0x24335c);
+  p.box(0,H/2, S+0.5, S*2+2,H,1, 0x24335c);
+  p.box(-S-0.5,H/2,0, 1,H,S*2+2, 0x24335c);
+  p.box( S+0.5,H/2,0, 1,H,S*2+2, 0x24335c);
+  // 顶部霓虹线
+  p.box(0,H+0.08,-S-0.5, S*2+2,0.16,1.1, 0x22e6ff);
+  p.box(0,H+0.08, S+0.5, S*2+2,0.16,1.1, 0xff3bd4);
+  p.box(-S-0.5,H+0.08,0, 1.1,0.16,S*2+2, 0x22e6ff);
+  p.box( S+0.5,H+0.08,0, 1.1,0.16,S*2+2, 0xff3bd4);
+  // 掩体柱
+  for(const b of BOTS){
+    p.box(b.x,b.h/2,b.z,b.w,b.h,b.d, 0x33477a);
+    p.box(b.x,b.h+0.08,b.z,b.w+0.2,0.16,b.d+0.2, 0x22e6ff);
+    p.box(b.x,0.1,b.z,b.w+0.2,0.2,b.d+0.2, 0x7b4dff);
+  }
+  return p.build();
+}
+
+// 圆形实体与场地边界/掩体碰撞解决（只改 x,z）
+function resolveArena(pos,r){
+  const L=ARENA_HALF-r;
+  if(pos[0]<-L)pos[0]=-L; if(pos[0]>L)pos[0]=L;
+  if(pos[2]<-L)pos[2]=-L; if(pos[2]>L)pos[2]=L;
+  for(const b of BOTS){
+    const hx=b.w/2+r, hz=b.d/2+r;
+    const dx=pos[0]-b.x, dz=pos[2]-b.z;
+    if(Math.abs(dx)<hx && Math.abs(dz)<hz){
+      const ox=hx-Math.abs(dx), oz=hz-Math.abs(dz);
+      if(ox<oz) pos[0]=b.x+(dx<0?-hx:hx);
+      else pos[2]=b.z+(dz<0?-hz:hz);
+    }
+  }
+}
+// 射线与轴对齐盒求交，返回最近 t (>=0) 或 -1
+function rayBox(ox,oy,oz,dx,dy,dz,minx,miny,minz,maxx,maxy,maxz,maxT){
+  let tmin=0,tmax=maxT;
+  const ax=[ox,oy,oz],d=[dx,dy,dz],lo=[minx,miny,minz],hi=[maxx,maxy,maxz];
+  for(let i=0;i<3;i++){
+    if(Math.abs(d[i])<1e-8){ if(ax[i]<lo[i]||ax[i]>hi[i]) return -1; continue; }
+    let t1=(lo[i]-ax[i])/d[i], t2=(hi[i]-ax[i])/d[i];
+    if(t1>t2){const tmp=t1;t1=t2;t2=tmp;}
+    if(t1>tmin)tmin=t1; if(t2<tmax)tmax=t2;
+    if(tmin>tmax) return -1;
+  }
+  return tmin>=0?tmin:-1;
+}
+// 射线打到场景（地面/掩体）的最近距离
+function rayArena(ox,oy,oz,dx,dy,dz,maxT){
+  let best=maxT;
+  if(dy<-1e-6){ const t=-oy/dy; if(t>0&&t<best) best=t; }
+  for(const b of BOTS){
+    const t=rayBox(ox,oy,oz,dx,dy,dz,
+      b.x-b.w/2,0,b.z-b.d/2, b.x+b.w/2,b.h,b.z+b.d/2, best);
+    if(t>=0&&t<best) best=t;
+  }
+  return best<maxT?best:-1;
+}
+// 视线是否被掩体挡住（bot AI 用）
+function hasLOS(ax,ay,az,bx,by,bz){
+  const dx=bx-ax,dy=by-ay,dz=bz-az, len=Math.hypot(dx,dy,dz)||1;
+  const t=rayArena(ax,ay,az,dx/len,dy/len,dz/len,len);
+  return t<0;
 }
 
 
-// ===== 车辆物理 + AI =====
-const CAR_CFG={
-  maxSpeed:34, accel:26, brake:38, drag:0.9, steerRate:2.2,
-  grip:5.5, offroadDrag:0.965, lapCount:3
-};
-function newCar(id,name,color,opts){
+// ===== 玩家/实体：移动、射击、技能、命中 =====
+const ACTOR_COLORS=[hex(0xff3b6b),hex(0x3be0ff),hex(0xffd23f),hex(0x8b5cff),hex(0x3ec46d),hex(0xff8c3b),hex(0xff5ce0),hex(0x5cffd0)];
+const ACTOR_NAMES=['YOU','NOVA','PIXEL','COMET','VEGA','LUNA','BOLT','RICO'];
+const SKILL_NAMES={dash:'涡轮冲刺',shield:'能量护盾',rocket:'追踪火箭',emp:'电磁脉冲'};
+const MOVE_SPEED=9.2, DASH_SPEED=17.5, JUMP_V=7.2, GRAVITY=19;
+const BOLT_SPEED=46, BOLT_LIFE=1.35, FIRE_CD=0.14, MAX_HP=100;
+
+function newActor(id,name,color,spawn,opts){
   opts=opts||{};
   return {
-    id, name, color, isAI:!!opts.isAI, skill:opts.skill||0,
-    u:opts.u||0, lateral:opts.lateral||0,
-    x:0,y:0,z:0, heading:0, speed:0, vy:0,
-    lap:0, prevU:opts.u||0, prog:opts.u||0, rank:0, finished:false, finishTime:0,
-    shield:0, boost:0, slow:0, spin:0, hitFlash:0,
-    item:null, itemCooldown:0, aiLine:opts.aiLine||0, aiSkillTimer:2+gRandom()*3,
-    lastInput:{throttle:0,steer:0,drift:false}
+    id,name,color,
+    x:spawn[0],y:0,z:spawn[1],vy:0,
+    yaw:opts.yaw||0,pitch:0,
+    hp:MAX_HP,alive:true,respawnT:0,
+    shieldT:0,dashT:0,slowT:0,hitFlash:0,fireCd:0,
+    kills:0,deaths:0,skill:null,
+    bot:!!opts.bot,remote:!!opts.remote,
+    // 远端插值目标
+    tx:spawn[0],ty:0,tz:spawn[1],tyaw:0,tpitch:0
   };
 }
-// 用确定性随机给 AI 线路偏好（初始化阶段即可，独立序列）
-let _gseed=12345; function gRandom(){ _gseed=(_gseed*1664525+1013904223)>>>0; return _gseed/4294967296; }
-
-// 把车从赛道坐标同步到世界坐标
-function syncCarWorld(car,tr){
-  const a=trackAt(tr,car.u);
-  car.x=a.x+a.side[0]*car.lateral; car.z=a.z+a.side[2]*car.lateral; car.y=a.y;
+function lookDir(yaw,pitch){
+  const cp=Math.cos(pitch);
+  return [-Math.sin(yaw)*cp, Math.sin(pitch), -Math.cos(yaw)*cp];
 }
-// 重置到赛道上（开局/掉出界）
-function placeCar(car,tr,u,lateral){
-  car.u=u; car.lateral=lateral; car.prevU=u; car.prog=u;
-  car.speed=0; car.heading=trackAt(tr,u).heading; syncCarWorld(car,tr);
-}
-// 物理更新：输入 {throttle,steer,drift}
-function stepCar(car,tr,dt,input){
-  const C=CAR_CFG;
-  car.shield=Math.max(0,car.shield-dt);
-  car.boost=Math.max(0,car.boost-dt);
-  car.slow=Math.max(0,car.slow-dt);
-  car.spin=Math.max(0,car.spin-dt);
-  car.hitFlash=Math.max(0,car.hitFlash-dt);
-  car.itemCooldown=Math.max(0,car.itemCooldown-dt);
-  if(car.finished){ car.speed*=0.98; return; }
-  if(car.spin>0){ car.speed*=0.94; car.lateral+=Math.sin(car.spin*20)*dt*2; 
-    car.lateral=clamp(car.lateral,-tr.width*0.98,tr.width*0.98); syncCarWorld(car,tr); return; }
-
-  let throttle=input.throttle||0, steer=input.steer||0, drift=!!input.drift;
-  car.lastInput={throttle,steer,drift};
-  let maxSp=C.maxSpeed*(car.boost>0?1.5:1)*(car.slow>0?0.55:1);
-  if(throttle>0) car.speed+=C.accel*throttle*dt;
-  else if(throttle<0) car.speed+=C.brake*throttle*dt;
-  car.speed*=Math.pow(C.drag,dt*3); // 阻力
-  car.speed=clamp(car.speed,-6,maxSp);
-
-  // 转向：速度越快转向角越小；漂移提高转向
-  const sf=Math.min(1,Math.abs(car.speed)/12);
-  const rate=C.steerRate*(drift?1.45:1)*(0.35+0.65*sf);
-  car.lateral+=steer*rate*dt*(car.speed>=0?1:-1);
-  // 漂移侧滑回正
-  if(!drift) car.lateral*=Math.pow(0.985,dt*60*0.1);
-  // 出界惩罚
-  const over=Math.abs(car.lateral)-tr.width*0.92;
-  if(over>0){ car.speed*=Math.pow(C.offroadDrag,dt*60*0.1); car.lateral=clamp(car.lateral,-tr.width*1.05,tr.width*1.05); }
-
-  // 沿赛道前进（弧长推进）
-  const du=(car.speed*dt)/tr.total;
-  car.u=car.u+du;
-  const prevU=car.prevU;
-  if(car.u>=1){ car.u-=1; car.lap++; }
-  if(car.u<0){ car.u+=1; car.lap=Math.max(0,car.lap-1); }
-  // 圈数进度：0..1 内的比赛进度
-  car.prog=car.lap+car.u;
-  car.prevU=prevU;
-  // 朝向 = 赛道切线 + 横向修正
-  const a=trackAt(tr,car.u);
-  car.heading=a.heading + steer*0.12 + clamp(-car.lateral*0.01,-0.15,0.15);
-  syncCarWorld(car,tr);
+function moveActor(a,inp,dt,onShoot){
+  if(!a.alive) return;
+  a.shieldT=Math.max(0,a.shieldT-dt); a.dashT=Math.max(0,a.dashT-dt);
+  a.slowT=Math.max(0,a.slowT-dt); a.hitFlash=Math.max(0,a.hitFlash-dt*4);
+  a.fireCd=Math.max(0,a.fireCd-dt);
+  const speed=(a.dashT>0?DASH_SPEED:MOVE_SPEED)*(a.slowT>0?0.55:1);
+  const cy=Math.cos(a.yaw),sy=Math.sin(a.yaw);
+  const fx=-sy, fz=-cy, rx=cy, rz=-sy;
+  let mx=fx*(inp.fwd||0)+rx*(inp.strafe||0);
+  let mz=fz*(inp.fwd||0)+rz*(inp.strafe||0);
+  const l=Math.hypot(mx,mz);
+  if(l>0){ mx/=l; mz/=l; a.x+=mx*speed*dt; a.z+=mz*speed*dt; }
+  if(inp.jump && a.y<=0.001) a.vy=JUMP_V;
+  a.vy-=GRAVITY*dt; a.y+=a.vy*dt;
+  if(a.y<0){ a.y=0; a.vy=0; }
+  resolveArena(a,0.55);
+  if(inp.fire && a.fireCd<=0){ a.fireCd=FIRE_CD; onShoot&&onShoot(a); }
 }
 
-// AI 决策：前瞻赛道点，计算横向目标，控制转向/油门/漂移/技能
-function aiInput(car,tr,g,dt){
-  const look=0.010+Math.min(0.02,Math.abs(car.speed)*0.0005);
-  const ahead=trackAt(tr,car.u+look);
-  const cur=trackAt(tr,car.u);
-  // 期望横向：走内线 + 线路偏好 + 避让前车
-  let targetLat=car.aiLine*tr.width*0.55;
-  // 弯道内切：根据前方朝向变化
-  const turn=angNorm(ahead.heading-cur.heading);
-  targetLat-=turn*tr.width*1.6;
-  // 避让：找前方近车
-  for(const o of g.cars){
-    if(o.id===car.id) continue;
-    const du=((o.u-car.u)+1)%1;
-    if(du>0 && du<0.02 && Math.abs(o.lateral-car.lateral)<2.4){
-      targetLat+=(o.lateral>car.lateral?-1:1)*3.5;
+// 发射弹丸（push 到预分配池）
+function fireBolt(g,a,big){
+  const b=g.bolts.find(x=>!x.active);
+  if(!b) return;
+  const d=lookDir(a.yaw,a.pitch);
+  const jitter=big?0:(a.bot?0.055:0.012);
+  if(jitter){ d[0]+=(Math.random()-0.5)*jitter; d[1]+=(Math.random()-0.5)*jitter; d[2]+=(Math.random()-0.5)*jitter;
+    const dl=Math.hypot(d[0],d[1],d[2]); d[0]/=dl;d[1]/=dl;d[2]/=dl; }
+  b.active=true; b.owner=a.id; b.big=!!big; b.life=big?1.8:BOLT_LIFE;
+  b.x=a.x+d[0]*0.7; b.y=a.y+EYE+d[1]*0.7; b.z=a.z+d[2]*0.7;
+  b.dx=d[0]; b.dy=d[1]; b.dz=d[2];
+  b.speed=big?30:BOLT_SPEED; b.dmg=big?65:22;
+}
+function spawnBurst(g,x,y,z,color,n){
+  for(let i=0;i<(n||8);i++){
+    const p=g.parts.find(q=>!q.active); if(!p) return;
+    p.active=true; p.x=x;p.y=y;p.z=z; p.color=color; p.life=0.35+Math.random()*0.35; p.max=p.life;
+    const a=Math.random()*6.283, e=(Math.random()-0.3)*2.2, s=2+Math.random()*5;
+    p.vx=Math.cos(a)*s; p.vy=e; p.vz=Math.sin(a)*s;
+  }
+}
+function damageActor(g,a,dmg,ownerId,onEvent){
+  if(!a.alive || a.dashT>0) return false;
+  if(a.shieldT>0) dmg*=0.25;
+  a.hp-=dmg; a.hitFlash=1;
+  if(a.hp<=0){
+    a.hp=0; a.alive=false; a.respawnT=2.4; a.deaths++;
+    spawnBurst(g,a.x,a.y+0.9,a.z,a.color,16);
+    const killer=g.actors.find(x=>x.id===ownerId);
+    if(killer && killer.id!==a.id) killer.kills++;
+    onEvent&&onEvent({t:'kill',by:ownerId,victim:a.id,killerName:killer?killer.name:'?',victimName:a.name});
+  }
+  return true;
+}
+function respawnActor(g,a){
+  const sp=SPAWNS.reduce((best,s)=>{
+    const d=Math.hypot(s[0]-a.x,s[1]-a.z);
+    return d>best.d?{s,d}:best;
+  },{s:SPAWNS[0],d:-1}).s;
+  a.x=sp[0]; a.y=0; a.z=sp[1]; a.vy=0; a.hp=MAX_HP; a.alive=true;
+  a.shieldT=1.2; a.dashT=0; a.slowT=0; a.hitFlash=0;
+}
+function useSkill(g,a,onEvent){
+  if(!a.alive || !a.skill) return;
+  const sk=a.skill; a.skill=null;
+  if(sk==='dash'){ a.dashT=0.45; }
+  else if(sk==='shield'){ a.shieldT=5.5; }
+  else if(sk==='rocket'){ fireBolt(g,a,true); }
+  else if(sk==='emp'){
+    spawnBurst(g,a.x,a.y+1,a.z,hex(0x8be9ff),20);
+    for(const o of g.actors){ if(o.id===a.id||!o.alive) continue;
+      if(Math.hypot(o.x-a.x,o.z-a.z)<13){ o.slowT=2.8; damageActor(g,o,26,a.id,onEvent); }
     }
   }
-  targetLat=clamp(targetLat,-tr.width*0.86,tr.width*0.86);
-  const err=targetLat-car.lateral;
-  const steer=clamp(err*0.55,-1,1);
-  const drift=Math.abs(turn)>0.10 && Math.abs(car.speed)>16;
-  let throttle=1;
-  if(Math.abs(turn)>0.22 && Math.abs(car.speed)>26) throttle=0.3;
-  // AI 用技能
-  car.aiSkillTimer-=dt;
-  if(car.item && car.aiSkillTimer<=0){ useSkill(car,g); car.aiSkillTimer=3+gRandom()*4; }
-  return {throttle,steer,drift};
+  onEvent&&onEvent({t:'skill',id:a.id,skill:sk});
 }
-
-
-// ===== 技能系统 =====
-const SKILLS=[
-  {id:'boost', name:'蘑菇', color:hex(0xff5a5a), icon:'M'},
-  {id:'shield',name:'星星', color:hex(0xffd23f), icon:'★'},
-  {id:'missile',name:'龟壳', color:hex(0x3ec46d), icon:'G'},
-  {id:'emp',   name:'闪电', color:hex(0xa855f7), icon:'⚡'}
-];
-function buildItemBoxes(tr,count){
-  const boxes=[];
-  for(let i=0;i<count;i++){
-    const u=(i+0.5)/count;
-    const lanes=[-tr.width*0.45,0,tr.width*0.45];
-    const a=trackAt(tr,u), lane=lanes[i%3];
-    boxes.push({u, lateral:lane, x:a.x+a.side[0]*lane, y:a.y, z:a.z+a.side[2]*lane,
-      active:true, respawn:0, spin:i*0.7});
+// 弹丸推进与命中检测
+function stepBolts(g,dt,onEvent){
+  for(const b of g.bolts){
+    if(!b.active) continue;
+    b.life-=dt;
+    if(b.life<=0){ b.active=false; continue; }
+    const step=b.speed*dt;
+    const nx=b.x+b.dx*step, ny=b.y+b.dy*step, nz=b.z+b.dz*step;
+    // 场景遮挡
+    const wallT=rayArena(b.x,b.y,b.z,b.dx,b.dy,b.dz,step);
+    if(wallT>=0){
+      b.active=false;
+      spawnBurst(g,b.x+b.dx*wallT,b.y+b.dy*wallT,b.z+b.dz*wallT,b.big?hex(0xff8c3b):hex(0x22e6ff),b.big?14:5);
+      continue;
+    }
+    b.x=nx;b.y=ny;b.z=nz;
+    // 命中实体（胶囊近似：水平半径 0.62，高度 0..1.75）
+    let hit=null;
+    for(const a of g.actors){
+      if(!a.alive || a.id===b.owner) continue;
+      const dx=b.x-a.x, dz=b.z-a.z;
+      if(dx*dx+dz*dz<0.62*0.62 && b.y>a.y-0.1 && b.y<a.y+1.8){ hit=a; break; }
+    }
+    if(hit){
+      b.active=false;
+      const head=b.y>hit.y+1.2;
+      const dmg=b.big? b.dmg : (head?b.dmg*1.5:b.dmg);
+      damageActor(g,hit,dmg,b.owner,onEvent);
+      spawnBurst(g,b.x,b.y,b.z,hit.color,head?10:6);
+    }
   }
-  return boxes;
+  for(const p of g.parts){
+    if(!p.active) continue;
+    p.life-=dt; if(p.life<=0){ p.active=false; continue; }
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.z+=p.vz*dt; p.vy-=12*dt;
+    if(p.y<0.05){ p.y=0.05; p.vy*=-0.35; p.vx*=0.7; p.vz*=0.7; }
+  }
 }
-function randomSkill(rng){ return Math.floor(rng()*SKILLS.length); }
-function pickupItems(g,tr){
-  for(const b of g.boxes){
-    b.spin+=g.dt*2;
-    if(!b.active){ b.respawn-=g.dt; if(b.respawn<=0) b.active=true; continue; }
-    for(const car of g.cars){
-      if(car.finished||car.item!==null||car.itemCooldown>0) continue;
-      const du=Math.abs(((car.u-b.u+1.5)%1)-0.5);
-      if(du<0.006 && Math.abs(car.lateral-b.lateral)<2.2){
-        car.item=randomSkill(g.rng); b.active=false; b.respawn=5;
-        if(car.id===g.localId && g.onPickup) g.onPickup(car.item);
+// 道具箱拾取与重生
+function stepPickups(g,dt,onPick){
+  for(const pk of g.pickups){
+    pk.cd=Math.max(0,pk.cd-dt);
+    if(pk.cd>0) continue;
+    for(const a of g.actors){
+      if(!a.alive||a.remote) continue;
+      if(Math.hypot(a.x-pk.x,a.z-pk.z)<1.35 && a.y<1.5){
+        a.skill=SKILL_KEYS[Math.floor(Math.random()*SKILL_KEYS.length)];
+        pk.cd=8; onPick&&onPick(a); break;
       }
     }
   }
 }
-function useSkill(car,g){
-  if(car.item===null) return false;
-  const sk=SKILLS[car.item];
-  if(sk.id==='boost'){ car.boost=2.4; }
-  else if(sk.id==='shield'){ car.shield=5; }
-  else if(sk.id==='missile'){
-    // 找赛道上前方最近的车
-    let best=null,bestDu=1;
-    for(const o of g.cars){
-      if(o.id===car.id) continue;
-      const du=((o.u-car.u)+1)%1;
-      if(du>0 && du<bestDu){ bestDu=du; best=o; }
-    }
-    if(best){
-      if(best.shield>0){ best.shield=0; }
-      else { best.spin=1.2; best.speed*=0.4; best.hitFlash=0.6; }
-      g.events.push({t:'skill',from:car.id,to:best.id,skill:'missile'});
-    }
+const SKILL_KEYS=['dash','shield','rocket','emp'];
+
+
+// ===== AI Bot：巡逻 / 追击 / 瞄准开火 / 用技能 =====
+function botThink(g,b,dt,onEvent){
+  if(!b.alive) return {fwd:0,strafe:0,jump:false,fire:false};
+  // 选最近活着的敌人（优先非 bot）
+  let target=null,best=1e9;
+  for(const a of g.actors){
+    if(a.id===b.id||!a.alive) continue;
+    const d=Math.hypot(a.x-b.x,a.z-b.z)+(a.bot?6:0);
+    if(d<best){best=d;target=a;}
   }
-  else if(sk.id==='emp'){
-    for(const o of g.cars){
-      if(o.id===car.id) continue;
-      if(o.shield>0){ o.shield=0; }
-      else { o.slow=2.5; o.hitFlash=0.4; }
-    }
-    g.events.push({t:'skill',from:car.id,skill:'emp'});
-    g.flash=0.7;
+  if(!target) return {fwd:0,strafe:0,jump:false,fire:false};
+  const dx=target.x-b.x, dz=target.z-b.z, dist=Math.hypot(dx,dz)||1;
+  const wantYaw=Math.atan2(-dx,-dz);
+  const dyaw=angNorm(wantYaw-b.yaw);
+  b.yaw+=clamp(dyaw,-3.2*dt,3.2*dt);
+  const dy=(target.y+EYE)-(b.y+EYE);
+  b.pitch=clamp(Math.atan2(dy,dist),-0.5,0.5);
+  // 侧向游走 + 保持中距离
+  b.strafePhase=(b.strafePhase||0)+dt;
+  const strafe=Math.sin(b.strafePhase*0.9+b.id.length)*0.8;
+  const fwd=dist>13?1:(dist<6?-0.6:0.25);
+  // 视线通畅才开火
+  const los=hasLOS(b.x,b.y+EYE,b.z,target.x,target.y+EYE,target.z);
+  b.aimT=(b.aimT||0)+dt;
+  const fire=los && dist<34 && Math.abs(dyaw)<0.35 && b.aimT>0.25;
+  if(fire) b.aimT=0;
+  // 有技能就放
+  if(b.skill && (b.skillTimer=(b.skillTimer||0)+dt)>1.2){
+    useSkill(g,b,onEvent); b.skillTimer=0;
   }
-  car.item=null; car.itemCooldown=0.6;
-  if(car.id===g.localId && g.onUseSkill) g.onUseSkill(sk.id);
-  return true;
+  return {fwd,strafe,jump:false,fire};
 }
-// 技能粒子/视觉：命中闪光、涡轮尾焰等在渲染层处理
 
 
-// ===== 联机客户端（WebSocket 房间）=====
+// ===== 联机客户端（WebSocket 房间，复用已上线服务端协议）=====
 function defaultWSURL(){
   const p=location.protocol==='https:'?'wss:':'ws:';
-  // 部署时同源；本地开发可 ?ws=ws://localhost:8000 覆盖
   const q=new URLSearchParams(location.search);
   if(q.get('ws')) return q.get('ws');
   return p+'//'+location.host;
 }
 function NetClient(){
   const self={
-    ws:null, connected:false, room:null, slot:-1, myId:null,
-    peers:new Map(), onState:null, onEvent:null, onStatus:null, startAt:0,
+    ws:null,connected:false,room:null,slot:-1,myId:null,
+    peers:new Map(), onState:null,onEvent:null,onStatus:null,
     connect(url,onOpen){
       try{ self.ws=new WebSocket(url); }catch(e){ onStatus&&onStatus('连接失败'); return; }
       self.ws.onopen=()=>{ self.connected=true; onOpen&&onOpen(); };
@@ -659,12 +651,10 @@ function NetClient(){
           onStatus&&onStatus(m.t==='created'?'房间已创建':'已加入房间');
         } else if(m.t==='peers'){
           self.peers.clear();
-          for(const p of m.peers) if(p.id!==self.myId) self.peers.set(p.id,{state:p, rx:0,ry:0,rz:0,rh:0, tx:0,ty:0,tz:0,th:0});
+          for(const p of m.peers) if(p.id!==self.myId) self.peers.set(p.id,{state:p});
           onState&&onState('peers',Array.from(self.peers.keys()));
         } else if(m.t==='state'){
-          // 广播的状态数组
-          if(m.startAt) self.startAt=m.startAt;
-          onState&&onState('state',m.cars,m.startAt);
+          onState&&onState('state',m.cars||[]);
         } else if(m.t==='event'){
           onEvent&&onEvent(Object.assign({t:'event'},m.d||{}));
         } else if(m.t==='countdown'){
@@ -674,15 +664,12 @@ function NetClient(){
         }
       };
     },
-    create(max){
-      this.send({t:'create',max:max||8});
-    },
+    create(max){ this.send({t:'create',max:max||8}); },
     join(room){ this.send({t:'join',room:String(room||'').toUpperCase()}); },
-    sendState(car){ this.send({t:'state',d:{u:car.u,lateral:car.lateral,speed:car.speed,heading:car.heading,
-      x:car.x,y:car.y,z:car.z,lap:car.lap,prog:car.prog,item:car.item,boost:car.boost,
-      shield:car.shield,slow:car.slow,spin:car.spin,rank:car.rank,finished:car.finished,color:car.color,name:car.name}}); },
+    sendState(a){ this.send({t:'state',d:{x:a.x,y:a.y,z:a.z,yaw:a.yaw,pitch:a.pitch,
+      hp:a.hp,alive:a.alive,shieldT:a.shieldT,dashT:a.dashT,slowT:a.slowT,
+      kills:a.kills,deaths:a.deaths,color:a.color,name:a.name}}); },
     sendEvent(ev){ this.send({t:'event',d:ev}); },
-    ready(ready){ this.send({t:'ready',ready:!!ready}); },
     send(m){ if(self.ws&&self.ws.readyState===1) self.ws.send(JSON.stringify(m)); },
     start(onReady,autoCreate){
       self.connect(defaultWSURL(),()=>{
@@ -696,416 +683,391 @@ function NetClient(){
 }
 
 
-// ===== 游戏状态机 =====
-// 马里奥经典角色配色：红/蓝/黄/绿/紫/橙
-const AI_COLORS=[hex(0xff3b4e),hex(0x2f7bff),hex(0xffd23f),hex(0x3ec46d),hex(0xa855f7),hex(0xff8c3b)];
-const AI_NAMES=['MARIO','LUIGI','PEACH','BOWSER','YOSHI','DAISY'];
-const PLAYER_COLOR=hex(0xff3b4e);
-function newSession(mode,seed){
-  const rng=makeRNG(seed||1);
-  return {
-    mode:mode||'solo', rng, state:'countdown', countdown:3.6, raceTime:0,
-    cars:[], localId:null, events:[], flash:0, boxes:[], tr:null,
-    net:null, room:null, finished:false, results:[], onPickup:null, onUseSkill:null, dt:0
+// ===== 游戏状态机（预分配对象池 + 单人/联机）=====
+const SCORE_LIMIT=15, TIME_LIMIT=180;
+const MAX_BOLTS=100, MAX_PARTS=180;
+
+function newSession(mode,opts){
+  opts=opts||{};
+  const g={
+    mode,state:'countdown',countdown:3.0,raceTime:0,
+    localId:null,actors:[],bolts:[],parts:[],pickups:[],
+    scoreLimit:SCORE_LIMIT,timeLimit:TIME_LIMIT,
+    myColor:ACTOR_COLORS[0],myName:'YOU'
   };
+  // 预分配对象池：运行期零 new
+  for(let i=0;i<MAX_BOLTS;i++) g.bolts.push({active:false,x:0,y:0,z:0,dx:0,dy:0,dz:0,speed:0,life:0,dmg:0,owner:null,big:false});
+  for(let i=0;i<MAX_PARTS;i++) g.parts.push({active:false,x:0,y:0,z:0,vx:0,vy:0,vz:0,life:0,max:0,color:hex(0xffffff)});
+  for(let i=0;i<PICKUP_SPOTS.length;i++) g.pickups.push({x:PICKUP_SPOTS[i][0],z:PICKUP_SPOTS[i][1],cd:i*0.9});
+  return g;
 }
-function setupSolo(s,tr,aiCount){
-  s.tr=tr; s.boxes=buildItemBoxes(tr,16);
-  const cars=[];
-  cars.push(newCar(0,'YOU',PLAYER_COLOR,{u:0,lateral:0}));
-  for(let i=0;i<aiCount;i++){
-    cars.push(newCar(i+1,AI_NAMES[i%AI_NAMES.length],AI_COLORS[(i+1)%AI_COLORS.length],
-      {isAI:true,skill:[0.85,0.92,1.0][i%3],u:0,lateral:((i%2)?1:-1)*tr.width*0.35,aiLine:((i%3)-1)*0.5}));
-  }
-  s.cars=cars; s.localId=0;
-  // 起跑排位：错开 u
-  cars.forEach((c,i)=>{ placeCar(c,tr,0.995-(i*0.004),c.lateral); });
+function spawnYaw(sp){ return Math.atan2(sp[0],sp[1]); } // 面向场地中心 (0,0)
+function addLocal(g,id,name,color){
+  g.localId=id; g.myName=name; g.myColor=color;
+  const sp=SPAWNS[0];
+  const a=newActor(id,name,color,sp,{yaw:spawnYaw(sp)});
+  g.actors.push(a); return a;
 }
-function setupNet(s,tr,peers,myId,mySlot){
-  s.tr=tr; s.boxes=buildItemBoxes(tr,16);
-  s.localId=myId;
-  const cars=[];
-  // 本地车
-  cars.push(newCar(myId,'YOU',PLAYER_COLOR,{u:0.995-mySlot*0.004,lateral:0}));
-  // 远端车
-  let idx=1;
-  for(const [pid,p] of peers){
-    cars.push(newCar(pid,p.name||('P'+idx),p.color||AI_COLORS[idx%AI_COLORS.length],
-      {u:0.995-((mySlot+idx)*0.004),lateral:((idx%2)?1:-1)*tr.width*0.3}));
-    idx++;
-  }
-  s.cars=cars;
-  cars.forEach(c=>placeCar(c,tr,c.u,c.lateral));
+function addBot(g,idx){
+  const sp=SPAWNS[(idx+1)%SPAWNS.length];
+  const a=newActor('bot'+idx,ACTOR_NAMES[(idx+1)%ACTOR_NAMES.length],
+    ACTOR_COLORS[(idx+1)%ACTOR_COLORS.length],sp,{bot:true,yaw:spawnYaw(sp)});
+  g.actors.push(a); return a;
 }
-function updateSession(s,dt,input){
-  s.dt=dt;
-  if(s.state==='countdown'){
-    s.countdown-=dt; s.flash=Math.max(0,s.flash-dt*3);
-    if(s.countdown<=0){ s.state='race'; s.countdown=0; }
+function addRemote(g,peer){
+  const idx=Math.max(1,(peer.slot||1)%ACTOR_COLORS.length);
+  const sp=SPAWNS[idx%SPAWNS.length];
+  const a=newActor(peer.id,peer.name||('P'+idx),peer.color||ACTOR_COLORS[idx],sp,{remote:true,yaw:spawnYaw(sp)});
+  a.tyaw=a.yaw;
+  g.actors.push(a); return a;
+}
+function findActor(g,id){ return g.actors.find(a=>a.id===id); }
+function localActor(g){ return findActor(g,g.localId); }
+
+function updateSession(g,dt,localInput,onEvent){
+  if(g.state==='countdown'){
+    g.countdown-=dt;
+    if(g.countdown<=0){ g.countdown=0; g.state='play'; onEvent&&onEvent({t:'go'}); }
     return;
   }
-  if(s.state!=='race') return;
-  if(s.finished) return; // 本地玩家冲线后冻结计时与物理，避免结束屏背后继续跑
-  s.raceTime+=dt; s.flash=Math.max(0,s.flash-dt*3);
-  const tr=s.tr;
-  for(const car of s.cars){
-    if(car.isAI){
-      const ai=aiInput(car,tr,s,dt);
-      stepCar(car,tr,dt,ai);
-    } else if(car.id===s.localId){
-      stepCar(car,tr,dt,input);
-    } else {
-      // 远端车：由网络状态驱动（在 applyNetState 里设置），这里只同步世界坐标
-      syncCarWorld(car,tr);
+  if(g.state!=='play') return;
+  g.raceTime+=dt;
+  for(const a of g.actors){
+    if(a.remote) continue;
+    if(!a.alive){
+      a.respawnT-=dt;
+      if(a.respawnT<=0) respawnActor(g,a);
+      continue;
+    }
+    if(a.bot){
+      const inp=botThink(g,a,dt,onEvent);
+      moveActor(a,inp,dt,()=>fireBolt(g,a,false));
+    } else if(a.id===g.localId){
+      moveActor(a,localInput||{},dt,()=>{
+        fireBolt(g,a,false);
+        onEvent&&onEvent({t:'shot',id:a.id});
+      });
     }
   }
-  pickupItems(s,tr);
-  // 计算排名
-  const ranked=s.cars.slice().sort((a,b)=> (b.finished?1000+b.prog:b.prog)-(a.finished?1000+a.prog:a.prog));
-  ranked.forEach((c,i)=>c.rank=i+1);
-  // 完赛判定
-  for(const c of s.cars){
-    if(!c.finished && c.lap>=CAR_CFG.lapCount){
-      c.finished=true; c.finishTime=s.raceTime;
-      if(c.id===s.localId){ s.finished=true; s.results=ranked.slice(); }
-    }
+  // 远端插值（平滑网络同步，避免瞬移）
+  for(const a of g.actors){
+    if(!a.remote) continue;
+    const k=Math.min(1,dt*14);
+    a.x+=(a.tx-a.x)*k; a.y+=(a.ty-a.y)*k; a.z+=(a.tz-a.z)*k;
+    a.yaw+=angNorm(a.tyaw-a.yaw)*k; a.pitch+=(a.tpitch-a.pitch)*k;
   }
-  // 处理技能事件队列（本地已应用，这里广播/同步）
-  s.events.length=0;
+  stepBolts(g,dt,onEvent);
+  stepPickups(g,dt,onEvent);
+  const me=localActor(g);
+  if(me && (me.kills>=g.scoreLimit || g.raceTime>=g.timeLimit)){
+    g.state='over'; onEvent&&onEvent({t:'over'});
+  }
 }
-function applyNetState(s,carsData,startAt){
-  // 用服务端广播的状态更新远端车
-  for(const d of carsData){
-    if(!d || d.id===undefined) continue;
-    let car=s.cars.find(c=>c.id===d.id);
-    if(!car){
-      car=newCar(d.id,d.name||'RIVAL',d.color||AI_COLORS[s.cars.length%AI_COLORS.length],{});
-      s.cars.push(car);
-    }
-    if(car.id===s.localId) continue; // 本地车用自己物理
-    car.u=d.u; car.lateral=d.lateral; car.speed=d.speed; car.heading=d.heading;
-    car.lap=d.lap; car.prog=d.prog; car.rank=d.rank;
-    car.item=d.item; car.boost=d.boost; car.shield=d.shield; car.slow=d.slow; car.spin=d.spin;
-    syncCarWorld(car,s.tr);
+// 网络状态写入远端 actor
+function applyNetState(g,states,myId){
+  for(const s of states){
+    if(s.id===myId || !s.id) continue;
+    let a=findActor(g,s.id);
+    if(!a) a=addRemote(g,{id:s.id,name:s.name,color:s.color,slot:g.actors.length});
+    if(typeof s.x==='number') a.tx=s.x;
+    if(typeof s.y==='number') a.ty=s.y;
+    if(typeof s.z==='number') a.tz=s.z;
+    if(typeof s.yaw==='number') a.tyaw=s.yaw;
+    if(typeof s.pitch==='number') a.tpitch=s.pitch;
+    if(typeof s.hp==='number') a.hp=s.hp;
+    if(typeof s.alive==='boolean') a.alive=s.alive;
+    if(typeof s.kills==='number') a.kills=s.kills;
+    if(typeof s.deaths==='number') a.deaths=s.deaths;
+    if(typeof s.shieldT==='number') a.shieldT=s.shieldT;
+    if(typeof s.dashT==='number') a.dashT=s.dashT;
+    if(s.color) a.color=s.color;
+    if(s.name) a.name=s.name;
+    if(a.alive===false && a.respawnT<=0) a.respawnT=1;
   }
+}
+// 排行榜（按击杀降序，死亡升序）
+function rankList(g){
+  return g.actors.slice().sort((a,b)=>b.kills-a.kills || a.deaths-b.deaths);
 }
 
 
-// ===== 渲染（马里奥卡通风 + 性能优化）=====
+// ===== 渲染层：第一人称相机 + 全缓存网格（渲染循环零分配）=====
+const M={proj:mat4(),view:mat4(),vp:mat4(),model:mat4(),eye:[0,0,0],center:[0,0,0]};
+const FOG_COL=hex(0x0a1024);
 function buildMeshes(R){
-  const {gl}=R;
-  // 预生成各角色配色的卡丁车网格： Lakes: 红/蓝/黄/绿/紫/橙
-  const kartColors=[
-    [hex(0xff3b4e),hex(0xffd23f),hex(0xffffff)], // 红
-    [hex(0x2f7bff),hex(0x8fd0ff),hex(0xffffff)], // 蓝
-    [hex(0xffd23f),hex(0xff9ec4),hex(0xffffff)], // 黄
-    [hex(0x3ec46d),hex(0xbfe9a0),hex(0xffffff)], // 绿
-    [hex(0xa855f7),hex(0xe0c4ff),hex(0xffffff)], // 紫
-    [hex(0xff8c3b),hex(0xffd0a0),hex(0xffffff)]  // 橙
-  ];
   return {
-    karts:kartColors.map(([b,a,g])=>makeMesh(gl,geomKart(b,a,g))),
-    box:makeMesh(gl,geomQuestion()),
-    cloud:makeMesh(gl,geomCloud()),
-    sun:makeMesh(gl,geomOcta(hex(0xffe066),hex(0xffb020))),
-    ground:makeMesh(gl,geomGround(180,12))
+    arena:R.upload(buildArenaMesh()),
+    bot:R.upload(geomBot()),
+    bolt:R.upload(geomBolt()),
+    part:R.upload(geomCubeSmall()),
+    pickup:R.upload(geomPickup()),
+    shield:R.upload(geomShield()),
+    gun:R.upload((()=>{const p=poly();p.box(0,0,0,0.1,0.1,0.48,0x8fa3c8);p.box(0,0.05,-0.22,0.07,0.07,0.14,0x22e6ff);p.box(0,-0.06,0.1,0.08,0.12,0.12,0x3a4a72);return p.build();})())
   };
 }
-// 按车色选网格：颜色数组索引
-const KART_ORDER=[hex(0xff3b4e),hex(0x2f7bff),hex(0xffd23f),hex(0x3ec46d),hex(0xa855f7),hex(0xff8c3b)];
-function kartMeshFor(car,MESH){
-  let best=0,bd=1e9;
-  KART_ORDER.forEach((c,i)=>{ const d=Math.abs(c[0]-car.color[0])+Math.abs(c[1]-car.color[1])+Math.abs(c[2]-car.color[2]);
-    if(d<bd){bd=d;best=i;} });
-  return MESH.karts[best];
-}
-const MV={proj:mat4(),view:mat4(),model:mat4(),vp:mat4()};
-// 静态 GPU buffer 缓存：只创建一次，之后 bufferData 复用（修复每帧 createBuffer 泄漏）
-const CACHE={sky:null,clouds:null,starPos:null,starCol:null,starSize:null,cloudData:null};
-function resize(canvas,R){
-  const dpr=Math.min(window.devicePixelRatio||1,1.5); // 降低像素比上限，减少片元开销
-  const w=Math.floor(canvas.clientWidth*dpr),h=Math.floor(canvas.clientHeight*dpr);
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  R.gl.viewport(0,0,canvas.width,canvas.height); return canvas.width/canvas.height;
-}
-function makeStars(rng,n){
-  const stars=[];
-  for(let i=0;i<n;i++) stars.push({x:(rng()*2-1)*200,y:12+rng()*60,z:(rng()*2-1)*200,
-    s:1+rng()*2,c:hex([0xffffff,0xfff4c0,0xffffff,0xdfeaff][(rng()*4)|0])});
-  return stars;
-}
-function makeClouds(rng,n){
-  const cs=[];
-  for(let i=0;i<n;i++) cs.push({x:(rng()*2-1)*150,y:34+rng()*26,z:(rng()*2-1)*150,s:1+rng()*1.6});
-  return cs;
-}
-function uploadStars(gl,stars){
-  const sp=[],sc=[],ss=[];
-  for(const st of stars){ sp.push(st.x,st.y,st.z); sc.push(st.c[0],st.c[1],st.c[2],0.9); ss.push(st.s); }
-  if(!CACHE.starPos){ CACHE.starPos=gl.createBuffer(); CACHE.starCol=gl.createBuffer(); CACHE.starSize=gl.createBuffer(); }
-  gl.bindBuffer(gl.ARRAY_BUFFER,CACHE.starPos); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sp),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER,CACHE.starCol); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(sc),gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ARRAY_BUFFER,CACHE.starSize); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(ss),gl.STATIC_DRAW);
-}
-function render(R,s,MESH,canvas,clouds,camAngle){
-  const {gl,lit,pt,L,P}=R;
-  const aspect=resize(canvas,R);
-  const SKY=[0.36,0.68,0.95]; // 明亮天空蓝
-  gl.clearColor(SKY[0],SKY[1],SKY[2],1);
+function render(R,g,MESH,canvas){
+  const gl=R.gl;
+  const dpr=Math.min(window.devicePixelRatio||1,1.5);
+  const w=Math.max(1,Math.floor(canvas.clientWidth*dpr)), h=Math.max(1,Math.floor(canvas.clientHeight*dpr));
+  if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; }
+  gl.viewport(0,0,w,h);
+  gl.clearColor(FOG_COL[0],FOG_COL[1],FOG_COL[2],1);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  const local=s.cars.find(c=>c.id===s.localId)||s.cars[0];
-  const fx=Math.sin(local.heading),fz=Math.cos(local.heading);
-  const yaw=local.heading+camAngle, bx=Math.sin(yaw),bz=Math.cos(yaw);
-  const dist=9.5,height=4.2;
-  const camX=local.x-bx*dist, camZ=local.z-bz*dist, camY=local.y+height;
-  m4perspective(0.98,aspect,0.1,400,MV.proj);
-  m4lookAt([camX,camY,camZ],[local.x+fx*3,local.y+1,local.z+fz*3],[0,1,0],MV.view);
-  m4mul(MV.proj,MV.view,MV.vp);
+  gl.uniform3f(R.loc.uCam,M.eye[0],M.eye[1],M.eye[2]);
+  gl.uniform3f(R.loc.uFogCol,FOG_COL[0],FOG_COL[1],FOG_COL[2]);
+  gl.uniform1f(R.loc.uFogNear,20); gl.uniform1f(R.loc.uFogFar,74);
+  m4perspective(1.18,w/h,0.08,120,M.proj);
+  const me=localActor(g)||g.actors[0];
+  const yaw=me?me.yaw:0, pitch=me?me.pitch:0;
+  const px=me?me.x:0, py=me?me.y:0, pz=me?me.z:0;
+  M.eye[0]=px; M.eye[1]=py+EYE; M.eye[2]=pz;
+  const d=lookDir(yaw,pitch);
+  M.center[0]=M.eye[0]+d[0]; M.center[1]=M.eye[1]+d[1]; M.center[2]=M.eye[2]+d[2];
+  m4lookAt(M.eye,M.center,[0,1,0],M.view);
+  m4mul(M.proj,M.view,M.vp);
+  gl.uniformMatrix4fv(R.loc.uVP,false,M.vp);
 
-  // 云 + 太阳（用 lit 程序，网格绘制）
-  gl.useProgram(lit);
-  gl.uniformMatrix4fv(L.uProj,false,MV.proj); gl.uniformMatrix4fv(L.uView,false,MV.view);
-  gl.uniform3f(L.uLight,0.4,0.9,0.3); gl.uniform3f(L.uCam,camX,camY,camZ);
-  gl.uniform3f(L.uSky,SKY[0],SKY[1],SKY[2]); gl.uniform1f(L.uFog,90);
-  // 太阳（挂在远处天上）
-  m4full(camX+40,52,camZ-120,0,0,0,9,MV.model); drawMesh(R,MESH.sun,MV.model);
-  // 云朵
-  for(const c of clouds){
-    m4full(c.x,c.y,c.z,0,0,0,c.s,MV.model); drawMesh(R,MESH.cloud,MV.model);
+  // 静态场地（一次绘制）
+  m4identity(M.model);
+  R.draw(MESH.arena,M.model,null,1);
+
+  // 道具箱
+  for(const pk of g.pickups){
+    if(pk.cd>0) continue;
+    m4pose(pk.x,0.25+Math.sin(g.raceTime*3+pk.x)*0.12,pk.z,g.raceTime*1.6,1,1,1,M.model);
+    R.draw(MESH.pickup,M.model,null,1);
   }
 
-  // 草地
-  m4identity(MV.model); drawMesh(R,MESH.ground,MV.model);
-  // 赛道 + 起跑线
-  drawMesh(R,s.trackMesh,MV.model);
-  if(s.startMesh) drawMesh(R,s.startMesh,MV.model);
+  // 其他玩家 / Bot（第一人称不画自己）
+  for(const a of g.actors){
+    if(a.id===g.localId || !a.alive) continue;
+    m4pose(a.x,a.y,a.z,a.yaw+Math.PI,1,1,1,M.model);
+    const c=a.hitFlash>0?hex(0xffffff):a.color;
+    R.draw(MESH.bot,M.model,c,1);
+    if(a.shieldT>0){
+      m4identity(M.model);
+      M.model[12]=a.x; M.model[13]=a.y; M.model[14]=a.z;
+      R.draw(MESH.shield,M.model,hex(0x55d8ff),0.28);
+    }
+  }
 
-  // 道具箱（问号砖块，旋转跳动）
-  for(const b of s.boxes){
+  // 弹丸
+  for(const b of g.bolts){
     if(!b.active) continue;
-    m4full(b.x,b.y+1.3+Math.sin(b.spin)*0.18,b.z,0,b.spin,0,0.8,MV.model); drawMesh(R,MESH.box,MV.model);
+    const by=Math.atan2(-b.dx,-b.dz), bp=Math.asin(clamp(b.dy,-1,1));
+    m4full(b.x,b.y,b.z,bp,by,0,b.big?2.0:1,M.model);
+    const col=b.big?hex(0xff8c3b):hex(0x35f0ff);
+    R.draw(MESH.bolt,M.model,col,1);
   }
 
-  // 车辆：每车 1 次 draw call（车轮已合并进车身）
-  for(const car of s.cars){
-    const spin=car.spin>0?Math.sin(car.spin*22)*0.5:0;
-    const bob=Math.sin(s.raceTime*6+car.id)*0.04;
-    m4full(car.x,car.y+bob+0.35,car.z,0,car.heading+spin,0,1,MV.model);
-    drawMesh(R,kartMeshFor(car,MESH),MV.model);
-    // 护盾光环
-    if(car.shield>0){
-      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-      m4full(car.x,car.y+1,car.z,s.raceTime*2,car.heading,0,1.7,MV.model);
-      drawMesh(R,MESH.box,MV.model); gl.disable(gl.BLEND);
-    }
-    // 涡轮尾焰
-    if(car.boost>0){
-      gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-      const tailX=car.x-fx*1.6,tailZ=car.z-fz*1.6;
-      m4full(tailX,car.y+0.5,tailZ,s.raceTime*9,car.heading,0,0.8+Math.sin(s.raceTime*30)*0.2,MV.model);
-      drawMesh(R,MESH.box,MV.model); gl.disable(gl.BLEND);
-    }
+  // 爆炸粒子
+  for(const p of g.parts){
+    if(!p.active) continue;
+    const s=clamp(p.life/p.max,0.12,1)*0.85;
+    m4pose(p.x,p.y,p.z,0,s,s,s,M.model);
+    R.draw(MESH.part,M.model,p.color,1);
   }
-  // 命中闪光
-  if(s.flash>0){ gl.clearColor(0.9*s.flash,0.7*s.flash,0.3*s.flash,1); gl.clear(gl.COLOR_BUFFER_BIT); }
+
+  // 第一人称武器（跟随相机，放右下角）
+  if(me && me.alive){
+    const rx=Math.cos(yaw), rz=-Math.sin(yaw);
+    const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
+    const bob=Math.sin(g.raceTime*3.5)*0.008;
+    const gx=M.eye[0]+rx*0.36+fx*0.55;
+    const gy=M.eye[1]-0.32+bob;
+    const gz=M.eye[2]+rz*0.36+fz*0.55;
+    m4full(gx,gy,gz,pitch*0.5,yaw,0,1,M.model);
+    R.draw(MESH.gun,M.model,null,1);
+  }
 }
 
 
-// ===== 主入口：输入 / UI / 联机 / 主循环 =====
+// ===== 入口：Pointer Lock 隐藏鼠标 + 输入 + UI + 主循环 =====
 const $=id=>document.getElementById(id);
-const canvas=$('game');
-let R,MESH,tr,trackMesh,startMesh,clouds,s,MVnet;
-const keys={}; let camAngle=0, firingSkill=false, maxSpeedSeen=0;
-const params=new URLSearchParams(location.search);
-const TEST=params.has('autostart');
+let R,MESH,s=null,net=null,menuScene=null,input={fwd:0,strafe:0,jump:false,fire:false};
+let overShown=false,locked=false,lastNetSend=0,toastTimer=0,hitTimer=0;
+const keys=Object.create(null);
 
-function fmtTime(t){ const m=Math.floor(t/60),sec=Math.floor(t%60),ms=Math.floor((t%1)*100);
-  return m+':'+String(sec).padStart(2,'0')+'.'+String(ms).padStart(2,'0'); }
-function ordinal(n){ return n===1?'1st':n===2?'2nd':n===3?'3rd':n+'th'; }
-
-function initWorld(){
-  R=initGL(canvas); MESH=buildMeshes(R);
-  tr=buildTrack(14,9);
-  trackMesh=makeMesh(R.gl,buildTrackMesh(tr));
-  startMesh=makeMesh(R.gl,buildStartLine(tr));
-  const srng=makeRNG(777); clouds=makeClouds(srng,22);
+function fmtTime(t){ const m=Math.floor(t/60),sec=Math.floor(t%60); return m+':'+String(sec).padStart(2,'0'); }
+function showScreen(id){
+  for(const x of ['menu','roomScreen','over']) $(x).classList.toggle('hide',x!==id);
 }
-
-// ---------- 输入 ----------
-window.addEventListener('keydown',e=>{
-  keys[e.code]=true;
-  if(e.code==='ShiftLeft'||e.code==='ShiftRight'||e.code==='KeyE') firingSkill=true;
-  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
-});
-window.addEventListener('keyup',e=>{ keys[e.code]=false; });
-// Pointer Lock：点击游戏画布锁定鼠标（隐藏光标），移动鼠标环视
-canvas.addEventListener('click',()=>{ if(s&&s.state!=='countdown'||(s&&s.state==='race')){ if(document.pointerLockElement!==canvas) canvas.requestPointerLock&&canvas.requestPointerLock(); } });
-document.addEventListener('mousemove',e=>{
-  if(document.pointerLockElement===canvas){ camAngle=clamp(camAngle+e.movementX*0.004,-1.2,1.2); }
-});
-function readInput(){
-  const th=(keys['KeyW']||keys['ArrowUp']?1:0)-(keys['KeyS']||keys['ArrowDown']?1:0);
-  const st=(keys['KeyD']||keys['ArrowRight']?1:0)-(keys['KeyA']||keys['ArrowLeft']?1:0);
-  const drift=!!keys['Space'];
-  const use=firingSkill; firingSkill=false;
-  return {throttle:th,steer:st,drift,use};
+function toast(msg){ const el=$('toast'); el.textContent=msg; el.classList.add('on'); toastTimer=1.6; }
+function requestLock(){
+  try{ const c=$('game'); if(c.requestPointerLock) c.requestPointerLock(); }catch(e){}
 }
-
-// ---------- 会话启动 ----------
-function startSolo(){
-  s=newSession('solo',Number(params.get('seed')||0)||Date.now()%1e6);
-  setupSolo(s,tr,Number(params.get('ai')||5));
-  s.trackMesh=trackMesh; s.startMesh=startMesh;
-  s.onPickup=(idx)=>toast('获得 '+SKILLS[idx].name);
-  s.onUseSkill=(id)=>{ const sk=SKILLS.find(x=>x.id===id); if(sk) toast('释放 '+sk.name); };
-  enterRace();
-}
-function startNetSession(peers,myId,mySlot){
-  s=newSession('net',Date.now()%1e6);
-  setupNet(s,tr,peers,myId,mySlot);
-  s.trackMesh=trackMesh; s.startMesh=startMesh;
-  s.onPickup=(idx)=>toast('获得 '+SKILLS[idx].name);
-  s.onUseSkill=(id)=>{ const sk=SKILLS.find(x=>x.id===id); if(sk) toast('释放 '+sk.name); };
-  enterRace();
-}
-function enterRace(){
-  $('menu').classList.add('hide'); $('roomScreen').classList.add('hide'); $('over').classList.add('hide');
-  $('hud').classList.add('on'); camAngle=0; maxSpeedSeen=0;
-  last=performance.now();
-}
-
-// ---------- 联机 ----------
-let net=null, pendingPeers=[];
-function openNet(autoCreate){
-  net=NetClient();
-  net.onStatus=(msg)=>toast(msg);
-  net.onState=(kind,a,b)=>{
-    if(kind==='peers'){
-      $('roomCode').textContent=net.room||'----';
-      $('roomInfo').textContent='已连接 '+a.length+' 位车手 · 分享房间码给好友';
-    } else if(kind==='state'){
-      if(s&&s.mode==='net') applyNetState(s,a,b);
-    }
-  };
-  net.onEvent=(m)=>{
-    if(m.t==='countdown'){ toast('倒计时 '+m.n);
-      if(s&&s.mode==='net'){ s.countdown=m.n; s.state='countdown'; } }
-    else if(m.t==='skill'&&s&&s.mode==='net'){
-      const to=s.cars.find(c=>c.id===m.to);
-      if(m.skill==='missile'&&to){ if(to.shield>0)to.shield=0; else{to.spin=1.2;to.speed*=0.4;to.hitFlash=0.6;} }
-      if(m.skill==='emp'){ for(const c of s.cars) if(c.id!==m.from){ if(c.shield>0)c.shield=0; else{c.slow=2.5;c.hitFlash=0.4;} } }
-    }
-  };
-  net.start(()=>{},autoCreate!==false);
-}
-function hostStartCountdown(){
-  if(!net||!net.connected) return;
-  let n=3;
-  const tick=()=>{ net.send({t:'countdown',n:n});
-    if(n<=0){ startNetSession(net.peers.size?Array.from(net.peers.entries()):[],net.myId,net.slot); return; }
-    n--; setTimeout(tick,1000); };
-  tick();
-}
-
-// ---------- UI 绑定 ----------
-$('btnSolo').onclick=()=>startSolo();
-$('btnCreate').onclick=()=>{ openNet(); setTimeout(()=>{ $('menu').classList.add('hide'); $('roomScreen').classList.remove('hide'); },300); };
-$('btnJoin').onclick=()=>{ const code=$('roomInput').value.trim().toUpperCase(); if(!code) return toast('请输入房间码');
-  openNet(false);
-  // 连上后由 start() 自动 join pendingRoom
-  const waitJoin=()=>{ if(net&&net.connected && net.pendingRoom){ /* 已在 onopen 处理 */ }
-    else setTimeout(waitJoin,100); };
-  // 设置 pendingRoom 供 start 的 onOpen 使用
-  net.pendingRoom=code;
-  $('menu').classList.add('hide'); $('roomScreen').classList.remove('hide'); $('roomCode').textContent=code;
-  $('roomInfo').textContent='正在连接房间 '+code+'…';
-  waitJoin(); };
-$('btnStartNet').onclick=()=>hostStartCountdown();
-$('btnLeave').onclick=()=>{ if(net&&net.ws)net.ws.close(); net=null; $('roomScreen').classList.add('hide'); $('menu').classList.remove('hide'); };
-$('btnAgain').onclick=()=>{ overShown=false; if(s&&s.mode==='net'){ startNetSession(net?Array.from(net.peers.entries()):[],net?net.myId:0,net?net.slot:0); } else startSolo(); };
-$('btnMenu').onclick=()=>{ s=null; overShown=false; $('hud').classList.remove('on'); $('over').classList.add('hide'); $('menu').classList.remove('hide'); document.exitPointerLock&&document.exitPointerLock(); };
-
-let toastTimer=0;
-function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('on'); clearTimeout(toastTimer);
-  toastTimer=setTimeout(()=>t.classList.remove('on'),1400); }
-
-// ---------- HUD ----------
-function updateHUD(){
-  if(!s) return;
-  const c=s.cars.find(x=>x.id===s.localId)||s.cars[0];
-  $('hLap').textContent=Math.min(c.lap+1,CAR_CFG.lapCount)+'/'+CAR_CFG.lapCount;
-  $('hRank').textContent=ordinal(c.rank||1);
-  $('hTime').textContent=fmtTime(s.raceTime);
-  $('hSpeed').textContent=Math.round(Math.abs(c.speed)*3.2);
-  maxSpeedSeen=Math.max(maxSpeedSeen,Math.abs(c.speed)*3.2);
-  const cnt=$('count');
-  if(s.state==='countdown'){ cnt.textContent=Math.ceil(s.countdown)>0?Math.ceil(s.countdown):'GO!'; }
-  else cnt.textContent='';
-  const slot=$('itemSlot'),icon=$('itemIcon'),hint=$('itemHint');
-  if(c.item!==null){ const sk=SKILLS[c.item]; icon.textContent=sk.icon; icon.style.color=sk.id==='boost'?'#8fe3c4':sk.id==='shield'?'#8fc6ff':sk.id==='missile'?'#ff9ec4':'#c3a6ff';
-    slot.classList.add('ready'); hint.textContent=sk.name+' · Shift/E'; }
-  else { icon.textContent='·'; icon.style.color=''; slot.classList.remove('ready'); hint.textContent='拾取道具'; }
-  const board=$('board');
-  const rank=s.cars.slice().sort((a,b)=>a.rank-b.rank);
-  board.innerHTML=rank.map((x,i)=>'<div class="'+(x.id===s.localId?'me':'')+'">'+(i+1)+'. '+x.name+' · '+Math.min(x.lap+1,CAR_CFG.lapCount)+'圈</div>').join('');
+function onGameEvent(ev,fromNet){
+  if(!ev) return;
+  if(ev.t==='shot' && !fromNet && net) net.sendEvent({t:'shot',id:ev.id});
+  else if(ev.t==='skill'){
+    if(!fromNet && net) net.sendEvent({t:'skill',id:ev.id,skill:ev.skill});
+    const me=localActor(s);
+    if(me && ev.id===me.id) toast(SKILL_NAMES[ev.skill]||'技能');
+  } else if(ev.t==='kill'){
+    const me=localActor(s);
+    if(me && ev.by===me.id) toast('击杀 '+ev.victimName);
+    else if(me && ev.victim===me.id){ $('vignette').classList.add('hit'); hitTimer=0.35; toast('被 '+ev.killerName+' 击杀'); }
+    if(!fromNet && net) net.sendEvent(ev);
+  } else if(ev.t==='go'){ toast('战斗开始！'); }
+  else if(ev.t==='over'){ showOver(); }
 }
 function showOver(){
-  const c=s.cars.find(x=>x.id===s.localId)||s.cars[0];
-  $('fRank').textContent='第 '+(c.rank||1)+' 名';
-  $('fTime').textContent=fmtTime(c.finishTime||s.raceTime);
-  $('fSpeed').textContent=Math.round(maxSpeedSeen)+' km/h';
-  $('over').classList.remove('hide');
+  if(overShown||!s) return;
+  overShown=true;
   document.exitPointerLock&&document.exitPointerLock();
+  const me=localActor(s), list=rankList(s), rank=list.findIndex(a=>a.id===s.localId)+1;
+  $('fRank').textContent='第 '+rank+' 名';
+  $('fKills').textContent=me?me.kills:0;
+  $('fDeaths').textContent=me?me.deaths:0;
+  $('fTime').textContent=fmtTime(s.raceTime);
+  $('hud').classList.remove('on');
+  showScreen('over');
+}
+function enterGame(doLock){
+  showScreen(null);
+  $('hud').classList.add('on');
+  overShown=false;
+  if(doLock!==false) requestLock();
+}
+function startSolo(doLock){
+  s=newSession('solo');
+  addLocal(s,'me','YOU',ACTOR_COLORS[0]);
+  const q=new URLSearchParams(location.search);
+  const n=Number(q.get('bots'))||5;
+  for(let i=0;i<Math.min(7,n);i++) addBot(s,i);
+  if(q.get('near')==='1'){
+    const me=localActor(s);
+    s.actors.forEach((a,i)=>{ if(a.id==='me'||!a.bot) return;
+      const k=s.actors.indexOf(a)-1;
+      a.x=(k-2)*3.2; a.z=me.z-9-k*2.2; a.yaw=Math.PI; a.tx=a.x; a.tz=a.z; });
+  }
+  s.countdown=(q.get('fast')==='1')?0:(doLock===false?0.35:3);
+  enterGame(doLock);
+}
+function startNetSession(peers,myId,slot,doLock){
+  s=newSession('net');
+  const myName='P'+(slot+1), myColor=ACTOR_COLORS[(slot+1)%ACTOR_COLORS.length];
+  addLocal(s,myId,myName,myColor);
+  for(const p of peers||[]) if(p.id!==myId) addRemote(s,p);
+  enterGame(doLock);
+  net&&net.send({t:'meta',name:myName,color:myColor});
+}
+function openNet(autoCreate){
+  net=NetClient();
+  net.onStatus=(msg)=>{ $('roomInfo').textContent=msg; };
+  net.onState=(kind,arg)=>{
+    if(kind==='peers'&&s){
+      const ids=arg;
+      for(const a of s.actors.slice()) if(a.remote&&!ids.includes(a.id)) s.actors.splice(s.actors.indexOf(a),1);
+    }
+    if(kind==='state'&&s) applyNetState(s,arg,net.myId);
+  };
+  net.onEvent=(ev)=>{
+    if(ev.t==='countdown'){
+      if(!s && net) startNetSession(Array.from(net.peers.values()).map(p=>p.state),net.myId,net.slot,false);
+      if(s) s.countdown=ev.n||3;
+    } else if(ev.t==='peers'){ /* handled by onState */ }
+    else onGameEvent(ev,true);
+  };
+  net.start(null,autoCreate);
 }
 
-// ---------- 主循环 ----------
-let last=0, overShown=false;
-function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
-  let input={throttle:0,steer:0,drift:false,use:false};
-  if(s){
-    input=readInput();
-    if(input.use){ const c=s.cars.find(x=>x.id===s.localId); if(c&&c.item!==null) useSkill(c,s); }
-    const prevOver=s.finished;
-    updateSession(s,dt,input);
-    if(s.mode==='net'&&net&&net.connected&&s.state==='race'){
-      const c=s.cars.find(x=>x.id===s.localId); if(c) net.sendState(c);
-    }
-    if(prevOver&&!overShown){ overShown=true; showOver(); }
-    updateHUD();
-    render(R,s,MESH,canvas,clouds,camAngle);
-  } else {
-    // 菜单背景：AI 车自动跑动的演示场景
-    if(menuScene){ updateSession(menuScene,dt,{throttle:0,steer:0,drift:false,use:false});
-      menuScene.raceTime=0; for(const c of menuScene.cars){ c.lap=0; } }
-    render(R,menuScene,MESH,canvas,clouds,Math.sin(now*0.0003)*0.4);
+// 输入绑定
+document.addEventListener('pointerlockchange',()=>{
+  locked=document.pointerLockElement===$('game');
+  $('locktip').classList.toggle('on',!!(s&&s.state==='play'&&!locked));
+});
+document.addEventListener('mousemove',(e)=>{
+  if(!locked||!s) return;
+  const a=localActor(s); if(!a||!a.alive) return;
+  const sens=0.0022;
+  a.yaw+=e.movementX*sens;
+  a.pitch=clamp(a.pitch-e.movementY*sens,-1.25,1.25);
+});
+$('game').addEventListener('mousedown',(e)=>{
+  if(e.button!==0) return;
+  if(!locked && s && s.state==='play'){ requestLock(); return; }
+  input.fire=true;
+});
+window.addEventListener('mouseup',()=>{ input.fire=false; });
+window.addEventListener('keydown',(e)=>{
+  keys[e.code]=true;
+  if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+  if((e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='ShiftRight') && s && s.state==='play'){
+    const me=localActor(s); if(me&&me.skill) useSkill(s,me,(ev)=>onGameEvent(ev,false));
   }
+});
+window.addEventListener('keyup',(e)=>{ keys[e.code]=false; });
+window.addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; input.fire=false; });
+
+// 按钮
+$('btnSolo').onclick=()=>startSolo();
+$('btnCreate').onclick=()=>{ openNet(true); $('roomCode').textContent='····'; showScreen('roomScreen'); };
+$('btnJoin').onclick=()=>{ const code=$('roomInput').value.trim(); if(!code) return toast('请输入房间码');
+  openNet(false); net.pendingRoom=code.toUpperCase(); $('roomCode').textContent=code.toUpperCase(); showScreen('roomScreen'); };
+$('btnStartNet').onclick=()=>{ if(!net||!net.room) return toast('尚未连上房间');
+  const peers=Array.from(net.peers.values()).map(p=>p.state);
+  startNetSession(peers,net.myId,net.slot,true);
+  net.send({t:'countdown',n:3});
+};
+$('btnLeave').onclick=()=>{ if(net){ try{net.ws.close();}catch(e){} net=null; } s=null; showScreen('menu'); };
+$('btnAgain').onclick=()=>{ if(s&&s.mode==='net'){ startNetSession(Array.from(net.peers.values()).map(p=>p.state),net.myId,net.slot); net.send({t:'countdown',n:3}); } else startSolo(); };
+$('btnMenu').onclick=()=>{ s=null; document.exitPointerLock&&document.exitPointerLock(); $('hud').classList.remove('on'); showScreen('menu'); };
+
+function readInput(){
+  input.fwd=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  input.strafe=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+  input.jump=!!keys.Space;
+  return input;
+}
+function updateHUD(){
+  if(!s) return;
+  const me=localActor(s); if(!me) return;
+  $('hHp').textContent=Math.ceil(me.hp);
+  $('hpfill').style.width=clamp(me.hp,0,100)+'%';
+  $('hpbar').classList.toggle('low',me.hp<35);
+  $('hShield').textContent=me.shieldT>0?' · 护盾':'';
+  $('hKills').textContent=me.kills;
+  $('hDeaths').textContent=me.deaths;
+  $('hTime').textContent=fmtTime(s.raceTime);
+  $('count').textContent=s.state==='countdown'?Math.ceil(s.countdown):'';
+  $('skillName').textContent=me.skill?SKILL_NAMES[me.skill]:'无道具';
+  $('skillSlot').classList.toggle('ready',!!me.skill);
+  const list=rankList(s).slice(0,8);
+  $('board').innerHTML=list.map((a,i)=>'<div class="brow '+(a.id===s.localId?'me':'')+'"><span>'+(i+1)+'. '+a.name+'</span><span>'+a.kills+'</span></div>').join('');
+  $('locktip').classList.toggle('on',!!(s.state==='play'&&!locked));
+}
+
+let prev=0;
+function frame(now){
+  const dt=prev?clamp((now-prev)/1000,0,0.05):0.016; prev=now;
+  if(toastTimer>0){ toastTimer-=dt; if(toastTimer<=0) $('toast').classList.remove('on'); }
+  if(hitTimer>0){ hitTimer-=dt; if(hitTimer<=0) $('vignette').classList.remove('hit'); }
+  const active=s||menuScene;
+  if(s){
+    updateSession(s,dt,readInput(),(ev)=>onGameEvent(ev,false));
+    if(net&&net.connected&&s.state==='play'&&now-lastNetSend>50){
+      lastNetSend=now; const me=localActor(s); if(me) net.sendState(me);
+    }
+    updateHUD();
+  } else if(menuScene){
+    updateSession(menuScene,dt,{fwd:0,strafe:0},null);
+  }
+  render(R,active,MESH,$('game'));
   requestAnimationFrame(frame);
 }
-// 菜单演示场景
-let menuScene=null;
+
 function boot(){
-  try{
-    initWorld();
-    menuScene=newSession('solo',1);
-    setupSolo(menuScene,tr,3);
-    menuScene.trackMesh=trackMesh; menuScene.startMesh=startMesh;
-    menuScene.state='race'; menuScene.countdown=0;
-    // 让 AI 在菜单里跑起来
-    menuScene._demo=true;
-    last=performance.now();
-    if(TEST){
-      const seed=Number(params.get('seed')||0)||1;
-      s=newSession('solo',seed); setupSolo(s,tr,Number(params.get('ai')||5));
-      s.trackMesh=trackMesh; s.startMesh=startMesh;
-      if(params.has('autostart')){ s.state='race'; s.countdown=0; }
-      if(params.has('pos')){ const a=params.get('pos').split(',').map(Number); const c=s.cars.find(x=>x.id===s.localId); if(c){c.u=a[0]||0;c.lateral=a[1]||0;syncCarWorld(c,tr);} }
-      enterRace();
-    }
-    requestAnimationFrame(frame);
-  }catch(e){ const b=$('err'); b.style.display='block'; b.textContent='BOOT ERR: '+e.message; console.error(e); }
+  R=GLInit($('game'));
+  MESH=buildMeshes(R);
+  menuScene=newSession('solo'); addLocal(menuScene,'me','YOU',ACTOR_COLORS[0]);
+  for(let i=0;i<4;i++) addBot(menuScene,i);
+  const q=new URLSearchParams(location.search);
+  if(q.get('ws')){ /* 自定义服务端地址由 defaultWSURL 读取 */ }
+  if(q.get('autostart')==='1') startSolo(false);
+  requestAnimationFrame(frame);
 }
-boot();
+try{ boot(); }catch(e){ const b=$('err'); b.style.display='block'; b.textContent='BOOT ERR: '+e.message; }
 
 })();</script>
 </body>

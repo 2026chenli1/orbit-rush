@@ -23,99 +23,98 @@ function ok(name,c,extra){ if(c) pass++; else {fail++;console.log('  FAIL:',name
 const near=(a,b,e=1e-3)=>Math.abs(a-b)<e;
 
 // 数学
-const P=X.mat4(); X.m4perspective(1,1.6,0.1,100,P);
+const P=X.mat4(); X.m4perspective(1.18,1.6,0.08,120,P);
 ok('persp finite',isFinite(P[0])&&P[10]<0);
 const V=X.mat4(); X.m4lookAt([0,0,10],[0,0,0],[0,1,0],V);
 ok('lookAt tz',near(V[14],-10));
 const A=X.mat4(),B=X.mat4(),C=X.mat4(); X.m4identity(B); X.m4pose(3,2,-5,0.7,1,1,1,A); X.m4mul(A,B,C);
 ok('mul identity',Array.from(A).every((v,i)=>near(v,C[i])));
 ok('angNorm',near(X.angNorm(Math.PI*3),Math.PI));
+const F=X.mat4(); X.m4full(1,2,3,0.2,0.5,0,1,F);
+ok('m4full finite',Array.from(F).every(isFinite));
 
-// 赛道
-const tr=X.buildTrack(14,9);
-ok('track samples',tr.N===140,tr.N);
-ok('track total>0',tr.total>100,tr.total);
-const at=X.trackAt(tr,0), mid=X.trackAt(tr,0.5);
-ok('trackAt finite',isFinite(at.x)&&isFinite(at.z)&&isFinite(at.heading));
-ok('trackAt wraps',near(X.trackAt(tr,1).x,at.x,0.5));
-const proj=X.projectToTrack(tr,at.x,at.z);
-ok('project u~0',proj.u<0.02||proj.u>0.98,proj.u);
-ok('project lateral~0',Math.abs(proj.lateral)<0.5,proj.lateral);
-const tm=X.buildTrackMesh(tr);
-ok('track mesh color field',Array.isArray(tm.color)&&tm.color.length===tm.pos.length/3*4);
-ok('track mesh idx valid',tm.idx.every(i=>i>=0&&i<tm.pos.length/3));
+// 几何 / 竞技场网格
+const bot=X.geomBot(), bolt=X.geomBolt(), arena=X.buildArenaMesh();
+ok('bot pos/color',bot.pos.length/3===bot.color.length/3);
+ok('bot idx valid',bot.idx.every(i=>i>=0&&i<bot.pos.length/3));
+ok('bolt idx valid',bolt.idx.every(i=>i>=0&&i<bolt.pos.length/3));
+ok('arena mesh valid',arena.pos.length>0&&arena.idx.every(i=>i>=0&&i<arena.pos.length/3));
 
-// 几何
-const kg=X.geomKart([1,1,1,1],[1,1,1,1],[1,1,1,1]);
-ok('kart pos/color',kg.pos.length/3===kg.color.length/4);
-ok('kart normals',kg.normal.length===kg.pos.length);
-ok('kart idx',kg.idx.every(i=>i>=0&&i<kg.pos.length/3));
+// 碰撞
+const pos=[0,0]; X.resolveArena(pos,0.55);
+ok('arena clamp',pos[0]<=X.ARENA_HALF&&pos[0]>=-X.ARENA_HALF);
+const pillar=X.BOTS[0]; const p2=[pillar.x,0,pillar.z];
+X.resolveArena(p2,0.55);
+ok('pillar pushes out',Math.abs(p2[0]-pillar.x)>pillar.w/2||Math.abs(p2[2]-pillar.z)>pillar.d/2);
+ok('ray hits ground',X.rayArena(0,5,0,0,-1,0,20)>4.9);
+ok('hasLOS open',X.hasLOS(0,1.5,20,0,1.5,24));
+ok('hasLOS blocked',!X.hasLOS(pillar.x,1.5,pillar.z-5,pillar.x,1.5,pillar.z+5));
 
-// 车辆物理：直线加速
-let s=X.newSession('solo',1); X.setupSolo(s,tr,0);
-const car=s.cars[0]; X.placeCar(car,tr,0,0);
-const startU=car.u;
-for(let i=0;i<60;i++) X.stepCar(car,tr,1/60,{throttle:1,steer:0,drift:false});
-ok('car accelerates',car.speed>10,car.speed);
-ok('car progresses',car.u>startU,car.u);
-ok('car speed cap',car.speed<=X.CAR_CFG.maxSpeed+0.1,car.speed);
-// 转向改变横向
-const before=car.lateral;
-for(let i=0;i<30;i++) X.stepCar(car,tr,1/60,{throttle:1,steer:1,drift:false});
-ok('steer moves lateral',car.lateral>before+0.1,`${before}->${car.lateral}`);
+// 移动 / 跳跃 / 冲刺
+const g=X.newSession('solo');
+const me=X.addLocal(g,'me','YOU',X.ACTOR_COLORS[0]);
+me.yaw=0; // 面向 -Z
+const z0=me.z;
+for(let i=0;i<30;i++) X.moveActor(me,{fwd:1,strafe:0},1/60,null);
+ok('moves forward',me.z<z0-2,`${z0}->${me.z}`);
+X.moveActor(me,{fwd:0,strafe:0,jump:true},1/60,null);
+ok('jump lifts',me.y>0);
+me.dashT=0.5; const dz=me.z;
+for(let i=0;i<10;i++) X.moveActor(me,{fwd:1,strafe:0},1/60,null);
+ok('dash faster',dz-me.z>2.5,dz-me.z);
 
-// 圈数推进
-let s2=X.newSession('solo',2); X.setupSolo(s2,tr,0);
-const c2=s2.cars[0]; X.placeCar(c2,tr,0.99,0); c2.speed=30;
-for(let i=0;i<120;i++) X.stepCar(c2,tr,1/60,{throttle:1,steer:0,drift:false});
-ok('lap increments',c2.lap>=1,c2.lap);
-
-// AI 能跑完整圈
-let s3=X.newSession('solo',3); X.setupSolo(s3,tr,3);
-s3.state='race';
-const ai=s3.cars[1];
-const aiStart=ai.prog;
-for(let i=0;i<600;i++) X.updateSession(s3,1/60,{throttle:0,steer:0,drift:false,use:false});
-ok('AI progresses',ai.prog>aiStart+0.1,`${aiStart}->${ai.prog}`);
-ok('AI stays on track',Math.abs(ai.lateral)<=tr.width*1.1,ai.lateral);
+// 射击命中 + 击杀计分
+const g2=X.newSession('solo');
+const a=X.addLocal(g2,'me','YOU',X.ACTOR_COLORS[0]);
+const b=X.addBot(g2,0);
+a.x=0;a.y=0;a.z=10;a.yaw=0;a.pitch=0;   // 面向 -Z
+b.x=0;b.y=0;b.z=2;b.hp=20;               // 正前方 8 米，一发即可击杀
+X.fireBolt(g2,a,false);
+let killed=false;
+for(let i=0;i<60;i++) X.stepBolts(g2,1/60,(ev)=>{ if(ev.t==='kill') killed=true; });
+ok('bolt damages target',b.hp<100,b.hp);
+ok('kill increments score',a.kills>=1&&b.deaths>=1,`k=${a.kills} d=${b.deaths}`);
 
 // 技能
-let s4=X.newSession('solo',4); X.setupSolo(s4,tr,2); s4.state='race';
-const me=s4.cars[0]; me.item=0; // boost
-X.useSkill(me,s4);
-ok('boost applies',me.boost>0&&me.item===null,me.boost);
-me.item=2; // missile
-const other=s4.cars[1]; other.u=me.u+0.01; other.shield=0; other.spin=0;
-X.useSkill(me,s4);
-ok('missile hits',other.spin>0||other.speed<10,`spin=${other.spin} spd=${other.speed}`);
-me.item=3; // emp
-for(const c of s4.cars) c.slow=0;
-X.useSkill(me,s4);
-ok('emp slows others',s4.cars.filter(c=>c.id!==me.id).every(c=>c.slow>0||c.shield>0));
-me.item=1; X.useSkill(me,s4); ok('shield applies',me.shield>0);
+const g3=X.newSession('solo');
+const u=X.addLocal(g3,'me','YOU',X.ACTOR_COLORS[0]);
+const e=X.addBot(g3,0); e.x=0;e.z=u.z-4;u.skill='dash'; X.useSkill(g3,u,null);
+ok('dash skill',u.dashT>0);
+u.skill='shield'; X.useSkill(g3,u,null); ok('shield skill',u.shieldT>0);
+u.skill='rocket'; X.useSkill(g3,u,null); ok('rocket spawns bolt',g3.bolts.some(x=>x.active&&x.big));
+for(const x of g3.bolts) x.active=false;
+u.skill='emp'; X.useSkill(g3,u,null); ok('emp slows',e.slowT>0&&e.hp<100);
 
-// 道具箱
-let s5=X.newSession('solo',5); X.setupSolo(s5,tr,0); s5.state='race';
-const b=s5.boxes[0]; const c5=s5.cars[0];
-X.placeCar(c5,tr,b.u,b.lateral); c5.item=null; c5.itemCooldown=0;
-X.pickupItems(s5,tr);
-ok('item pickup',c5.item!==null&&!b.active,`item=${c5.item}`);
+// 道具箱拾取
+const g4=X.newSession('solo');
+const p=X.addLocal(g4,'me','YOU',X.ACTOR_COLORS[0]);
+p.x=g4.pickups[0].x; p.z=g4.pickups[0].z; g4.pickups[0].cd=0; p.skill=null;
+X.stepPickups(g4,1/60,null);
+ok('pickup grants skill',!!p.skill&&g4.pickups[0].cd>0,p.skill);
 
-// 排名
-let s6=X.newSession('solo',6); X.setupSolo(s6,tr,2); s6.state='race';
-s6.cars[0].u=0.5; s6.cars[1].u=0.8; s6.cars[2].u=0.2;
-X.updateSession(s6,1/60,{throttle:0,steer:0,drift:false,use:false});
-ok('ranking',s6.cars[1].rank===1&&s6.cars[2].rank===3,s6.cars.map(c=>c.rank).join(','));
+// 状态机：倒计时 + AI + 结束
+const g5=X.newSession('solo');
+X.addLocal(g5,'me','YOU',X.ACTOR_COLORS[0]); X.addBot(g5,0);
+X.updateSession(g5,1,null,null);
+ok('countdown ticks',g5.state==='countdown'&&g5.countdown<3);
+for(let i=0;i<200;i++) X.updateSession(g5,1/60,{fwd:0,strafe:0},null);
+ok('enters play',g5.state==='play');
+const bot5=g5.actors[1], bx=bot5.x, bz=bot5.z;
+for(let i=0;i<60;i++) X.updateSession(g5,1/60,{fwd:0,strafe:0},null);
+ok('AI moves',Math.hypot(bot5.x-bx,bot5.z-bz)>0.2);
+X.localActor(g5).kills=X.SCORE_LIMIT;
+X.updateSession(g5,1/60,{fwd:0,strafe:0},null);
+ok('score limit ends',g5.state==='over');
 
-// 完赛
-let s7=X.newSession('solo',7); X.setupSolo(s7,tr,0); s7.state='race';
-s7.cars[0].lap=X.CAR_CFG.lapCount-1; s7.cars[0].u=0.999; s7.cars[0].speed=30;
-for(let i=0;i<60&&!s7.finished;i++) X.updateSession(s7,1/60,{throttle:1,steer:0,drift:false,use:false});
-ok('race finishes',s7.finished&&s7.cars[0].finished);
-// 冲线后计时冻结（回主菜单不再累加）
-const frozen=s7.raceTime;
-for(let i=0;i<120;i++) X.updateSession(s7,1/60,{throttle:1,steer:0,drift:false,use:false});
-ok('time frozen after finish',near(s7.raceTime,frozen),`${frozen}->${s7.raceTime}`);
+// 联机状态应用与插值
+const g6=X.newSession('net'); g6.state='play';
+const r=X.addRemote(g6,{id:'p2',name:'P2',color:X.ACTOR_COLORS[1],slot:1});
+X.applyNetState(g6,[{id:'me',x:0,z:0},{id:'p2',x:12,y:0,z:-8,yaw:1.2,pitch:0.1,hp:70,kills:3,alive:true}],'me');
+ok('remote target set',near(r.tx,12)&&near(r.tz,-8));
+X.updateSession(g6,1/60,{fwd:0,strafe:0},null);
+ok('remote interpolates',r.x>-14&&r.x<12,r.x);
+ok('remote hp synced',r.hp===70&&r.kills===3);
+ok('ranking sorted',X.rankList(g6).length===g6.actors.length);
 
 console.log(`\n${pass} passed, ${fail} failed`);
 if(fail>0) process.exit(1);
