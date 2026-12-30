@@ -97,7 +97,7 @@ document.addEventListener('mousemove',(e)=>{
   if(!locked||!s) return;
   const a=localActor(s); if(!a||!a.alive) return;
   const sens=0.0022;
-  a.yaw+=e.movementX*sens;
+  a.yaw-=e.movementX*sens;
   a.pitch=clamp(a.pitch-e.movementY*sens,-1.25,1.25);
 });
 $('game').addEventListener('mousedown',(e)=>{
