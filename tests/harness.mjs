@@ -46,6 +46,17 @@ ok('arena clamp',pos[0]<=X.ARENA_HALF&&pos[0]>=-X.ARENA_HALF);
 const pillar=X.BOTS[0]; const p2=[pillar.x,0,pillar.z];
 X.resolveArena(p2,0.55);
 ok('pillar pushes out',Math.abs(p2[0]-pillar.x)>pillar.w/2||Math.abs(p2[2]-pillar.z)>pillar.d/2);
+// 回归：真实 actor 对象形式（{x,y,z}）也必须被碰撞挡住，不能穿墙
+const actor={x:pillar.x,y:0,z:pillar.z}; X.resolveArena(actor,0.55);
+ok('actor object blocked by pillar',Math.abs(actor.x-pillar.x)>pillar.w/2||Math.abs(actor.z-pillar.z)>pillar.d/2,
+  `actor=(${actor.x.toFixed(2)},${actor.z.toFixed(2)})`);
+const target=X.BOTS[11]; // {x:5,z:-4,w:1.8,d:1.8}
+const runner={x:target.x,y:0,z:0,yaw:0,alive:true,shieldT:0,dashT:0,slowT:0,hitFlash:0,fireCd:0};
+// 从 (5,0) 高速朝 -Z 直冲掩体 (5,-4)，多帧后不能进入掩体内部
+for(let i=0;i<40;i++){ runner.dashT=1; X.moveActor(runner,{fwd:1,strafe:0},0.05,null); }
+const inside=Math.abs(runner.x-target.x)<target.w/2 && Math.abs(runner.z-target.z)<target.d/2;
+ok('dash cannot tunnel through pillar',!inside,`runner=(${runner.x.toFixed(2)},${runner.z.toFixed(2)})`);
+ok('runner stays in arena',Math.abs(runner.x)<=X.ARENA_HALF&&Math.abs(runner.z)<=X.ARENA_HALF);
 ok('ray hits ground',X.rayArena(0,5,0,0,-1,0,20)>4.9);
 ok('hasLOS open',X.hasLOS(0,1.5,20,0,1.5,24));
 ok('hasLOS blocked',!X.hasLOS(pillar.x,1.5,pillar.z-5,pillar.x,1.5,pillar.z+5));

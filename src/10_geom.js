@@ -17,14 +17,23 @@ uniform vec3 uLight,uCam,uFogCol,uTint;
 uniform float uFogNear,uFogFar,uAlpha;
 void main(){
   vec3 n=normalize(vNor);
-  float diff=max(dot(n,normalize(uLight)),0.0);
-  vec3 col=vCol*uTint*(0.52+diff*0.62);
-  vec3 v=normalize(uCam-vWorld);
-  float rim=pow(1.0-max(dot(n,v),0.0),2.5);
-  col+=vCol*uTint*rim*0.35;
+  vec3 L=normalize(uLight);
+  vec3 V=normalize(uCam-vWorld);
+  vec3 H=normalize(L+V);
+  float diff=max(dot(n,L),0.0);
+  // 半球环境光：天空冷蓝 + 地面暖灰，让金属/装甲有体积层次
+  float hemi=0.5+0.5*n.y;
+  vec3 amb=mix(vec3(0.20,0.21,0.26),vec3(0.36,0.42,0.52),hemi);
+  // Blinn-Phong 高光：金属、护目镜、枪械的镜面反光
+  float spec=pow(max(dot(n,H),0.0),26.0)*0.58;
+  // 菲涅尔边缘光
+  float rim=pow(1.0-max(dot(n,V),0.0),3.0)*0.28;
+  vec3 base=vCol*uTint;
+  vec3 col=base*(amb+diff*0.82)+vec3(1.0,0.97,0.92)*spec+base*rim;
   float d=length(uCam-vWorld);
   float fog=clamp((d-uFogNear)/(uFogFar-uFogNear),0.0,0.85);
   col=mix(col,uFogCol,fog);
+  col=pow(max(col,vec3(0.0)),vec3(0.92));
   gl_FragColor=vec4(col,uAlpha);
 }`;
 
@@ -99,23 +108,140 @@ function poly(){
       this.quad([x,Y,Z],[X,Y,Z],[X,Y,z],[x,Y,z],[0,1,0],tint(C,1.08));
       this.quad([x,y,z],[X,y,z],[X,y,Z],[x,y,Z],[0,-1,0],tint(C,0.65));
     },
+    // 圆柱：axis 'x'|'y'|'z'，seg 段，带端盖
+    cyl(cx,cy,cz,r,len,seg,color,axis){
+      const C=Array.isArray(color)?color:hex(color);
+      axis=axis||'y'; seg=seg||8;
+      const half=len/2, base=pos.length/3;
+      // 把局部 (u,v,w) 映射到世界：u、v 为截面，w 为轴向
+      const map=(u,v,w)=> axis==='z'?[cx+u,cy+v,cz+w]
+                        : axis==='x'?[cx+w,cy+u,cz+v]
+                        : [cx+u,cy+w,cz+v];
+      for(let i=0;i<=seg;i++){
+        const a=i/seg*Math.PI*2, ca=Math.cos(a), sa=Math.sin(a);
+        const nrm=map(ca,0,sa);
+        pos.push(...map(ca*r,sa*r,-half),...map(ca*r,sa*r,half));
+        nor.push(...nrm,...nrm); col.push(...C,...C);
+      }
+      for(let i=0;i<seg;i++){ const b=base+i*2; idx.push(b,b+1,b+2, b+1,b+3,b+2); }
+      // 两端盖
+      for(const s of [-1,1]){
+        const cb=pos.length/3, nrm=map(0,0,s);
+        pos.push(...map(0,0,s*half)); nor.push(...nrm); col.push(...C);
+        for(let i=0;i<=seg;i++){ const a=i/seg*Math.PI*2;
+          pos.push(...map(Math.cos(a)*r,Math.sin(a)*r,s*half)); nor.push(...nrm); col.push(...C); }
+        for(let i=0;i<seg;i++){ if(s>0) idx.push(cb,cb+1+i,cb+2+i); else idx.push(cb,cb+2+i,cb+1+i); }
+      }
+    },
+    // 椭球（头盔/关节/护目镜）
+    sphere(cx,cy,cz,rx,ry,rz,lat,lon,color){
+      const C=Array.isArray(color)?color:hex(color);
+      lat=lat||6; lon=lon||10; const base=pos.length/3;
+      for(let i=0;i<=lat;i++){
+        const phi=i/lat*Math.PI, sp=Math.sin(phi), cp=Math.cos(phi);
+        for(let j=0;j<=lon;j++){
+          const th=j/lon*Math.PI*2, nx=sp*Math.cos(th), ny=cp, nz=sp*Math.sin(th);
+          pos.push(cx+nx*rx,cy+ny*ry,cz+nz*rz);
+          const nl=Math.hypot(nx/rx,ny/ry,nz/rz)||1;
+          nor.push(nx/rx/nl,ny/ry/nl,nz/rz/nl); col.push(...C);
+        }
+      }
+      for(let i=0;i<lat;i++) for(let j=0;j<lon;j++){
+        const a=base+i*(lon+1)+j, b=a+lon+1;
+        idx.push(a,a+1,b, b,a+1,b+1);
+      }
+    },
     build(){ return {pos:new Float32Array(pos),normal:new Float32Array(nor),
       color:new Float32Array(col),idx:new Uint16Array(idx)}; }
   };
 }
 
-// 机器人/玩家机甲模型（人形轮廓：头/躯干/肩/腿，顶点色浅灰，靠 uTint 染队色）
+// 写实战术士兵模型（局部 +Z 为面朝方向；浅钢灰主色靠 uTint 染淡淡队色）
 function geomBot(){
   const p=poly();
-  p.box(0,0.55,0, 0.62,0.68,0.36, 0xdde6f5);      // 躯干
-  p.box(0,1.12,0, 0.34,0.34,0.34, 0xffffff);      // 头
-  p.box(0,1.12,0.18, 0.22,0.10,0.04, 0x22e6ff);   // 面罩
-  p.box(-0.48,0.72,0, 0.26,0.26,0.3, 0xb9c7dc);   // 左肩
-  p.box( 0.48,0.72,0, 0.26,0.26,0.3, 0xb9c7dc);   // 右肩
-  p.box(-0.48,0.35,0.16, 0.16,0.16,0.52, 0xa9b8d0); // 左臂
-  p.box( 0.48,0.35,0.16, 0.16,0.16,0.52, 0xa9b8d0); // 右臂
-  p.box(-0.18,0.08,0, 0.22,0.22,0.26, 0x8fa0bb);  // 左腿
-  p.box( 0.18,0.08,0, 0.22,0.22,0.26, 0x8fa0bb);  // 右腿
+  const armor=0xd6dee8, plate=0xeaf0f7, dark=0x4a5361, rubber=0x2b3038,
+        metal=0x9aa6b8, visor=0x1fd8ff, strap=0x6b7585;
+  // 靴子 + 小腿 + 护膝 + 大腿
+  for(const s of [-1,1]){
+    p.box(s*0.16,0.10,0.04, 0.20,0.20,0.34, rubber);          // 战术靴
+    p.box(s*0.16,0.11,0.19, 0.19,0.12,0.06, dark);            // 靴头护片
+    p.cyl(s*0.16,0.36,0, 0.095,0.40,8, armor,'y');            // 小腿
+    p.box(s*0.16,0.46,0.09, 0.17,0.16,0.08, plate);           // 护膝
+    p.cyl(s*0.16,0.72,0, 0.115,0.38,8, armor,'y');            // 大腿
+    p.box(s*0.16,0.72,0.10, 0.16,0.26,0.04, strap);           // 腿部绑带
+  }
+  // 骨盆 + 腰带
+  p.box(0,0.94,0, 0.50,0.20,0.30, dark);
+  p.box(0,0.94,0.16, 0.12,0.09,0.04, metal);                  // 腰带扣
+  // 躯干：战术背心 + 胸甲 + 腹部
+  p.box(0,1.22,0, 0.56,0.46,0.32, armor);
+  p.box(0,1.28,0.16, 0.48,0.28,0.08, plate);                  // 胸甲板
+  p.box(0,1.24,0.205, 0.36,0.06,0.02, 0xffffff);              // 队色识别条
+  p.box(-0.14,1.10,0.17, 0.14,0.16,0.04, strap);              // 弹匣袋
+  p.box( 0.14,1.10,0.17, 0.14,0.16,0.04, strap);
+  // 战术背包
+  p.box(0,1.20,-0.24, 0.42,0.42,0.18, dark);
+  p.box(0,1.20,-0.34, 0.30,0.28,0.04, metal);
+  p.cyl(-0.50,1.12,-0.22, 0.05,0.34,8, rubber,'y');           // 侧挂水壶
+  // 肩甲 + 手臂 + 护肘 + 手套
+  for(const s of [-1,1]){
+    p.sphere(s*0.40,1.40,0, 0.18,0.14,0.17,5,8, plate);        // 肩甲
+    p.box(s*0.40,1.40,0.15, 0.10,0.06,0.05, 0xffffff);         // 肩章（队色）
+    p.cyl(s*0.42,1.20,0.02, 0.085,0.32,8, armor,'y');          // 上臂
+    p.cyl(s*0.44,0.96,0.10, 0.075,0.30,8, armor,'y');          // 前臂
+    p.box(s*0.44,0.98,0.17, 0.14,0.12,0.06, dark);             // 护肘
+    p.box(s*0.44,0.80,0.14, 0.13,0.12,0.14, rubber);           // 战术手套
+  }
+  // 脖子 + 头盔 + 护目镜 + 呼吸面罩
+  p.cyl(0,1.49,0, 0.085,0.10,8, dark,'y');
+  p.sphere(0,1.63,0, 0.19,0.20,0.20,7,10, plate);              // 头盔
+  p.box(0,1.78,0, 0.12,0.03,0.22, 0xffffff);                   // 头盔顶队色条
+  p.box(0,1.64,0.17, 0.30,0.09,0.07, visor);                   // 发光护目镜
+  p.box(0,1.64,0.205, 0.30,0.025,0.02, 0xdff8ff);             // 镜片高光
+  p.box(0,1.53,0.15, 0.20,0.10,0.10, rubber);                  // 呼吸面罩
+  p.cyl(0,1.53,0.21, 0.035,0.04,8, metal,'z');                 // 滤毒罐
+  // 胸前斜挎步枪（简化轮廓，细节在第一人称枪）
+  p.box(0.16,1.12,0.26, 0.08,0.10,0.52, dark);
+  p.cyl(0.16,1.12,0.56, 0.022,0.24,8, metal,'z');
+  return p.build();
+}
+// 第一人称写实突击步枪（枪口朝 -Z，含双手与瞄准镜）
+function geomGun(){
+  const p=poly();
+  const body=0x2f3540, rail=0x454e5d, metal=0x8c99ad, rubber=0x20242c,
+        optic=0x1fd8ff, glove=0x2c323c, sleeve=0x5b6678;
+  // 机匣 + 上导轨
+  p.box(0,0,0, 0.09,0.11,0.44, body);
+  p.box(0,0.065,-0.04, 0.06,0.025,0.34, rail);
+  for(let i=0;i<6;i++) p.box(0,0.082,-0.18+i*0.055, 0.055,0.012,0.02, metal); // 导轨齿
+  // 护木 + 枪管 + 消焰器
+  p.box(0,-0.005,-0.34, 0.075,0.085,0.26, rail);
+  p.cyl(0,0.005,-0.56, 0.022,0.24,10, metal,'z');
+  p.cyl(0,0.005,-0.69, 0.030,0.075,10, rubber,'z');            // 消焰器
+  p.cyl(0,0.005,-0.73, 0.016,0.02,10, body,'z');
+  // 弹匣（双段倾斜）+ 握把 + 扳机护圈
+  p.box(0,-0.15,-0.05, 0.06,0.20,0.09, rubber);
+  p.box(0,-0.25,-0.02, 0.055,0.10,0.08, body);
+  p.box(0,-0.14,0.14, 0.055,0.17,0.07, rubber);
+  p.box(0,-0.09,0.07, 0.03,0.02,0.09, metal);                  // 扳机
+  // 枪托 + 托腮板
+  p.box(0,-0.01,0.30, 0.065,0.095,0.20, body);
+  p.box(0,0.045,0.30, 0.06,0.02,0.16, rubber);
+  p.box(0,-0.06,0.40, 0.07,0.13,0.04, rubber);
+  // 红点瞄准镜 + 深色玻璃镜片
+  p.cyl(0,0.13,-0.04, 0.028,0.13,10, body,'z');
+  p.box(0,0.095,-0.04, 0.04,0.03,0.04, rail);                  // 镜座
+  p.cyl(0,0.13,0.026, 0.024,0.012,10, metal,'z');              // 目镜金属圈
+  p.cyl(0,0.13,0.032, 0.017,0.006,10, 0x0d3b4c,'z');           // 目镜深色玻璃
+  p.cyl(0,0.13,-0.106, 0.024,0.012,10, metal,'z');             // 物镜金属圈
+  p.cyl(0,0.13,-0.112, 0.017,0.006,10, 0x0d3b4c,'z');          // 物镜深色玻璃
+  // 战术激光（侧面）
+  p.cyl(0.055,0.02,-0.30, 0.014,0.09,8, rubber,'z');
+  // 握枪的双手 + 前臂
+  p.box(0,-0.16,0.14, 0.10,0.10,0.11, glove);                  // 右手握把
+  p.box(0.06,-0.26,0.22, 0.10,0.10,0.26, sleeve);              // 右前臂
+  p.box(0,-0.06,-0.34, 0.11,0.09,0.12, glove);                 // 左手护木
+  p.box(-0.08,-0.14,-0.50, 0.10,0.10,0.30, sleeve);            // 左前臂
   return p.build();
 }
 // 子弹（细长发光体）

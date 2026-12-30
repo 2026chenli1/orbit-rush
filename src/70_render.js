@@ -1,6 +1,8 @@
 // ===== 渲染层：第一人称相机 + 全缓存网格（渲染循环零分配）=====
 const M={proj:mat4(),view:mat4(),vp:mat4(),model:mat4(),eye:[0,0,0],center:[0,0,0]};
 const FOG_COL=hex(0x0a1024);
+// 把高饱和队色压成柔和的写实色调（与白混合，保留辨识度但不淹没装甲细节）
+function softTeam(c){ return [0.72+c[0]*0.28,0.72+c[1]*0.28,0.72+c[2]*0.28]; }
 function buildMeshes(R){
   return {
     arena:R.upload(buildArenaMesh()),
@@ -9,7 +11,7 @@ function buildMeshes(R){
     part:R.upload(geomCubeSmall()),
     pickup:R.upload(geomPickup()),
     shield:R.upload(geomShield()),
-    gun:R.upload((()=>{const p=poly();p.box(0,0,0,0.1,0.1,0.48,0x8fa3c8);p.box(0,0.05,-0.22,0.07,0.07,0.14,0x22e6ff);p.box(0,-0.06,0.1,0.08,0.12,0.12,0x3a4a72);return p.build();})())
+    gun:R.upload(geomGun())
   };
 }
 function render(R,g,MESH,canvas){
@@ -49,7 +51,8 @@ function render(R,g,MESH,canvas){
   for(const a of g.actors){
     if(a.id===g.localId || !a.alive) continue;
     m4pose(a.x,a.y,a.z,a.yaw+Math.PI,1,1,1,M.model);
-    const c=a.hitFlash>0?hex(0xffffff):a.color;
+    // 柔和队色：保留写实钢灰，仅淡淡染队伍色；受击闪白
+    const c=a.hitFlash>0?hex(0xffffff):softTeam(a.color);
     R.draw(MESH.bot,M.model,c,1);
     if(a.shieldT>0){
       m4identity(M.model);
@@ -80,10 +83,10 @@ function render(R,g,MESH,canvas){
     const rx=Math.cos(yaw), rz=-Math.sin(yaw);
     const fx=-Math.sin(yaw), fz=-Math.cos(yaw);
     const bob=Math.sin(g.raceTime*3.5)*0.008;
-    const gx=M.eye[0]+rx*0.36+fx*0.55;
-    const gy=M.eye[1]-0.32+bob;
-    const gz=M.eye[2]+rz*0.36+fz*0.55;
-    m4full(gx,gy,gz,pitch*0.5,yaw,0,1,M.model);
+    const gx=M.eye[0]+rx*0.32+fx*0.56;
+    const gy=M.eye[1]-0.31+bob;
+    const gz=M.eye[2]+rz*0.32+fz*0.56;
+    m4full(gx,gy,gz,pitch*0.5,yaw,0,0.70,M.model);
     R.draw(MESH.gun,M.model,null,1);
   }
 }

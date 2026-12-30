@@ -34,11 +34,15 @@ function moveActor(a,inp,dt,onShoot){
   let mx=fx*(inp.fwd||0)+rx*(inp.strafe||0);
   let mz=fz*(inp.fwd||0)+rz*(inp.strafe||0);
   const l=Math.hypot(mx,mz);
-  if(l>0){ mx/=l; mz/=l; a.x+=mx*speed*dt; a.z+=mz*speed*dt; }
+  if(l>0){
+    mx/=l; mz/=l;
+    // 拆成 <=0.25m 的小步，杜绝高速冲刺单帧穿墙
+    const dist=speed*dt, n=Math.max(1,Math.ceil(dist/0.25)), step=dist/n;
+    for(let i=0;i<n;i++){ a.x+=mx*step; a.z+=mz*step; resolveArena(a,0.55); }
+  } else resolveArena(a,0.55);
   if(inp.jump && a.y<=0.001) a.vy=JUMP_V;
   a.vy-=GRAVITY*dt; a.y+=a.vy*dt;
   if(a.y<0){ a.y=0; a.vy=0; }
-  resolveArena(a,0.55);
   if(inp.fire && a.fireCd<=0){ a.fireCd=FIRE_CD; onShoot&&onShoot(a); }
 }
 

@@ -45,18 +45,29 @@ function buildArenaMesh(){
 }
 
 // 圆形实体与场地边界/掩体碰撞解决（只改 x,z）
+// 兼容数组 [x,y,z] 与对象 {x,z}：游戏里传 actor 对象，测试用数组
 function resolveArena(pos,r){
+  const arr=Array.isArray(pos);
+  const gx=()=>arr?pos[0]:pos.x, gz=()=>arr?pos[2]:pos.z;
+  const sx=v=>{ if(arr)pos[0]=v; else pos.x=v; };
+  const sz=v=>{ if(arr)pos[2]=v; else pos.z=v; };
   const L=ARENA_HALF-r;
-  if(pos[0]<-L)pos[0]=-L; if(pos[0]>L)pos[0]=L;
-  if(pos[2]<-L)pos[2]=-L; if(pos[2]>L)pos[2]=L;
-  for(const b of BOTS){
-    const hx=b.w/2+r, hz=b.d/2+r;
-    const dx=pos[0]-b.x, dz=pos[2]-b.z;
-    if(Math.abs(dx)<hx && Math.abs(dz)<hz){
-      const ox=hx-Math.abs(dx), oz=hz-Math.abs(dz);
-      if(ox<oz) pos[0]=b.x+(dx<0?-hx:hx);
-      else pos[2]=b.z+(dz<0?-hz:hz);
+  // 多次迭代：推出一个掩体后可能被推进相邻掩体，收敛 3 次
+  for(let it=0;it<3;it++){
+    let x=gx(), z=gz();
+    if(x<-L){x=-L;sx(x);} if(x>L){x=L;sx(x);}
+    if(z<-L){z=-L;sz(z);} if(z>L){z=L;sz(z);}
+    let moved=false;
+    for(const b of BOTS){
+      const hx=b.w/2+r, hz=b.d/2+r;
+      const dx=x-b.x, dz=z-b.z;
+      if(Math.abs(dx)<hx && Math.abs(dz)<hz){
+        const ox=hx-Math.abs(dx), oz=hz-Math.abs(dz);
+        if(ox<oz) x=b.x+(dx<0?-hx:hx); else z=b.z+(dz<0?-hz:hz);
+        sx(x); sz(z); moved=true;
+      }
     }
+    if(!moved) break;
   }
 }
 // 射线与轴对齐盒求交，返回最近 t (>=0) 或 -1
