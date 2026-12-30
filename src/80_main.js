@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 let R,MESH,s=null,net=null,menuScene=null,input={fwd:0,strafe:0,jump:false,fire:false};
 let overShown=false,locked=false,lastNetSend=0,toastTimer=0,hitTimer=0;
+let yawFlip=1; try{ yawFlip=localStorage.getItem('yawFlip')==='-1'?-1:1; }catch(e){}
 const keys=Object.create(null);
 
 function fmtTime(t){ const m=Math.floor(t/60),sec=Math.floor(t%60); return m+':'+String(sec).padStart(2,'0'); }
@@ -97,7 +98,7 @@ document.addEventListener('mousemove',(e)=>{
   if(!locked||!s) return;
   const a=localActor(s); if(!a||!a.alive) return;
   const sens=0.0022;
-  a.yaw-=e.movementX*sens;
+  a.yaw-=yawFlip*e.movementX*sens;
   a.pitch=clamp(a.pitch-e.movementY*sens,-1.25,1.25);
 });
 $('game').addEventListener('mousedown',(e)=>{
@@ -109,6 +110,8 @@ window.addEventListener('mouseup',()=>{ input.fire=false; });
 window.addEventListener('keydown',(e)=>{
   keys[e.code]=true;
   if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+  if(e.code==='KeyV' && !e.repeat){ yawFlip=-yawFlip; try{ localStorage.setItem('yawFlip',String(yawFlip)); }catch(err){}
+    toast(yawFlip>0?'视角：标准':'视角：已反转'); }
   if((e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='ShiftRight') && s && s.state==='play'){
     const me=localActor(s); if(me&&me.skill) useSkill(s,me,(ev)=>onGameEvent(ev,false));
   }

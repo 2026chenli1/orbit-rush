@@ -101,7 +101,7 @@
     <button class="btn alt" id="btnCreate">创建联机房间</button>
     <div class="row"><input class="input" id="roomInput" placeholder="输入房间码" maxlength="6">
       <button class="btn ghost" id="btnJoin" style="width:auto;margin-top:10px">加入</button></div>
-    <div class="keys"><span><b>WASD</b> 移动</span><span><b>鼠标</b> 瞄准(隐藏)</span><span><b>左键</b> 开火</span><span><b>空格</b> 跳跃</span><span><b>Shift</b> 冲刺</span><span><b>E</b> 技能</span><span><b>Esc</b> 解锁鼠标</span></div>
+    <div class="keys"><span><b>WASD</b> 移动</span><span><b>鼠标</b> 瞄准(隐藏)</span><span><b>左键</b> 开火</span><span><b>空格</b> 跳跃</span><span><b>Shift</b> 冲刺</span><span><b>E</b> 技能</span><span><b>V</b> 反转视角</span><span><b>Esc</b> 解锁鼠标</span></div>
   </div>
 </div>
 
@@ -886,6 +886,7 @@ function render(R,g,MESH,canvas){
 const $=id=>document.getElementById(id);
 let R,MESH,s=null,net=null,menuScene=null,input={fwd:0,strafe:0,jump:false,fire:false};
 let overShown=false,locked=false,lastNetSend=0,toastTimer=0,hitTimer=0;
+let yawFlip=1; try{ yawFlip=localStorage.getItem('yawFlip')==='-1'?-1:1; }catch(e){}
 const keys=Object.create(null);
 
 function fmtTime(t){ const m=Math.floor(t/60),sec=Math.floor(t%60); return m+':'+String(sec).padStart(2,'0'); }
@@ -981,7 +982,7 @@ document.addEventListener('mousemove',(e)=>{
   if(!locked||!s) return;
   const a=localActor(s); if(!a||!a.alive) return;
   const sens=0.0022;
-  a.yaw-=e.movementX*sens;
+  a.yaw-=yawFlip*e.movementX*sens;
   a.pitch=clamp(a.pitch-e.movementY*sens,-1.25,1.25);
 });
 $('game').addEventListener('mousedown',(e)=>{
@@ -993,6 +994,8 @@ window.addEventListener('mouseup',()=>{ input.fire=false; });
 window.addEventListener('keydown',(e)=>{
   keys[e.code]=true;
   if(e.code==='Space'||e.code.startsWith('Arrow')) e.preventDefault();
+  if(e.code==='KeyV' && !e.repeat){ yawFlip=-yawFlip; try{ localStorage.setItem('yawFlip',String(yawFlip)); }catch(err){}
+    toast(yawFlip>0?'视角：标准':'视角：已反转'); }
   if((e.code==='KeyE'||e.code==='ShiftLeft'||e.code==='ShiftRight') && s && s.state==='play'){
     const me=localActor(s); if(me&&me.skill) useSkill(s,me,(ev)=>onGameEvent(ev,false));
   }
